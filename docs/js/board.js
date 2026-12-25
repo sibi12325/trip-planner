@@ -2,7 +2,7 @@
 // reopen them, and share the board with a read-only link. No sign-in: a board code
 // (kept in this browser) opens the board on any device. Boards live on the server and get
 // wiped 7 days after their last change.
-import * as T from './telemetry.js?v=20261225m';
+import * as T from './telemetry.js?v=20261225n';
 
 const KEY = 'tripPlanner.board';
 const CACHE = 'tripPlanner.boardPins';
@@ -114,6 +114,9 @@ function dropAnimation(fromEl) {
   const pinEl = document.createElement('div');
   pinEl.className = 'pin-drop';
   pinEl.innerHTML = PIN_SVG;
+  const cr = card.getBoundingClientRect(), br = fromEl.getBoundingClientRect();
+  pinEl.style.left = `${br.left - cr.left + br.width / 2}px`;
+  pinEl.style.top = `${br.top - cr.top - 30}px`;
   card.appendChild(pinEl);
   card.classList.remove('pinned-wobble');
   void card.offsetWidth;
@@ -121,16 +124,16 @@ function dropAnimation(fromEl) {
   setTimeout(() => {
     const btn = $('#boardOpen');
     if (!btn) return;
-    const a = card.getBoundingClientRect();
+    const a = fromEl.getBoundingClientRect();
     const b = btn.getBoundingClientRect();
     const note = document.createElement('div');
     note.className = 'pin-fly';
-    note.style.left = `${a.left + a.width / 2 - 40}px`;
-    note.style.top = `${a.top + 20}px`;
+    note.style.left = `${a.left + a.width / 2 - 15}px`;
+    note.style.top = `${a.top - 30}px`;
     note.innerHTML = PIN_SVG;
     document.body.appendChild(note);
     requestAnimationFrame(() => {
-      note.style.transform = `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top - a.top - 10}px) scale(.3) rotate(-12deg)`;
+      note.style.transform = `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top - a.top + 20}px) scale(.5) rotate(-12deg)`;
       note.style.opacity = '0.2';
     });
     setTimeout(() => { note.remove(); pinEl.remove(); }, 800);
@@ -250,12 +253,13 @@ function mapHTML(items) {
 
 async function drawMap(items) {
   if (!world) {
-    try { world = await fetch('data/world.json?v=20261225m').then((r) => r.json()); } catch { world = { w: 1000, h: 394, top: 84, d: '' }; }
+    try { world = await fetch('data/world.json?v=20261225n').then((r) => r.json()); } catch { world = { w: 1000, h: 394, top: 84, d: '' }; }
   }
   const svg = $('#worldMap');
   if (!svg) return;
   const W = world.w, H = world.h, S = W / 360;
   $('#land').setAttribute('d', world.d);
+  fitMap(items, W, H);
   const xy = (p) => [(p.lon + 180) * S, (world.top - p.lat) * S];
   // spread pins that sit on top of each other
   const seen = {};
@@ -263,11 +267,10 @@ async function drawMap(items) {
     let [x, y] = xy(p);
     const k = `${Math.round(x / 6)}:${Math.round(y / 6)}`;
     const n = (seen[k] = (seen[k] || 0) + 1) - 1;
-    x += n * 7; y -= n * 2;
+    x += n * 7 * pinScale(); y -= n * 2 * pinScale();
     return `<g class="mpin ${p.id === picked ? 'on' : ''} ${p.done ? 'done' : ''}" data-pickpin="${esc(p.id)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" tabindex="0" role="button" aria-label="${esc(p.city)}, about ${aud(p.total && p.total.mid)}">
-      <line x1="0" y1="0" x2="0" y2="-11" class="needle"/><circle cx="0" cy="-13" r="5.5" class="head"/><text x="8" y="-10" class="lbl">${esc(p.city)}</text><text x="8" y="0" class="lblv">${aud(p.total && p.total.mid)}</text></g>`;
+      <g class="pb"><ellipse cx="2" cy="1" rx="4" ry="1.5" class="shadow"/><line x1="0" y1="0" x2="0" y2="-14" class="needle"/><circle cx="0" cy="-17" r="7" class="head"/><circle cx="-2.2" cy="-19.4" r="2" class="shine"/><text x="10" y="-15" class="lbl">${esc(p.city)}</text><text x="10" y="-2" class="lblv">${aud(p.total && p.total.mid)}</text></g></g>`;
   }).join('');
-  fitMap(items, W, H);
 }
 
 function fitMap(items, W, H) {
@@ -287,8 +290,18 @@ function fitMap(items, W, H) {
     vb = [Math.max(0, Math.min(W - w, cx - w / 2)), Math.max(0, Math.min(H - h, cy - h / 2)), w, h];
     mapState.vb = vb;
   } else vb = mapState.vb || [0, 0, W, H];
+  setVB(svg, vb);
+}
+
+// how many map units one screen pixel covers, so pins and labels stay the same size when zooming
+function pinScale() {
+  const svg = $('#worldMap');
+  const vb = mapState.vb;
+  return svg && vb && svg.clientWidth ? vb[2] / svg.clientWidth : 1;
+}
+function setVB(svg, vb) {
   svg.setAttribute('viewBox', vb.map((v) => v.toFixed(1)).join(' '));
-  svg.style.setProperty('--s', (vb[2] / W).toFixed(3));
+  svg.style.setProperty('--s', svg.clientWidth ? (vb[2] / svg.clientWidth).toFixed(4) : '1');
 }
 
 function zoom(dir) {
@@ -320,7 +333,7 @@ function bindDrag() {
     const ny = Math.max(0, Math.min(world.h - h, y - (e.clientY - start.y) * start.k));
     mapState = { z: 2, manual: true, vb: [nx, ny, w, h] };
     const svg = $('#worldMap');
-    if (svg) svg.setAttribute('viewBox', mapState.vb.map((v) => v.toFixed(1)).join(' '));
+    if (svg) setVB(svg, mapState.vb);
   });
   document.addEventListener('pointerup', () => { start = null; });
 }
