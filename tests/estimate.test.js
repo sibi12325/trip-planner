@@ -105,3 +105,13 @@ test('fewer nights means a smaller stay and daily total', () => {
   assert.ok(stay(6) < stay(7));
   assert.ok(daily(6) < daily(7));
 });
+
+test('full-service flights carry their standard bag weight', () => {
+  const lhr = E.flightOptions(trip, A.PER, A.LHR, data.countries, today).options;
+  assert.equal(lhr.find((o) => o.carrier === 'QF').bagKg, '30kg');
+  const syd = E.flightOptions(trip, A.PER, A.SYD, data.countries, today).options;
+  assert.equal(syd.find((o) => o.carrier === 'QF').bagKg, '23kg');
+  assert.equal(syd.find((o) => o.carrier === 'JQ').bagKg, null);
+  const lax = E.flightOptions(trip, A.PER, A.LAX, data.countries, today).options;
+  assert.equal(lax.find((o) => o.carrier === 'QF').bagKg, '1 × 32kg');
+});

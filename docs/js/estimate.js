@@ -1,6 +1,6 @@
 // Cost estimates. Pure functions, no network, unit tested in tests/.
-import { CARRIERS, PER_NONSTOP, ROUTINGS, GATEWAYS, HUB_AIRPORTS, regionOf } from './flights.js';
-import { CITIES, COUNTRY_INDEX, CONTINENT_INDEX } from './cities.js';
+import { CARRIERS, PER_NONSTOP, ROUTINGS, GATEWAYS, HUB_AIRPORTS, regionOf, bagWeight } from './flights.js?v=20261225i';
+import { CITIES, COUNTRY_INDEX, CONTINENT_INDEX } from './cities.js?v=20261225i';
 
 export const RANGE = {
   flights: [0.8, 1.3],
@@ -168,6 +168,7 @@ export function flightOptions(trip, origin, dest, countries, today = new Date())
       hours: Math.round(hours * 2) / 2,
       farePP: Math.round(fare),
       bagFeePerBag: carrier.lcc && cabin === 1 ? bagFee(km, domestic) * legs : 0,
+      bagKg: carrier.lcc ? null : bagWeight(code, region, domestic),
       km: Math.round(flyKm),
       domestic,
     });

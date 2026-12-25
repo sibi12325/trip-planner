@@ -41,6 +41,27 @@ export const CARRIERS = {
   LA: { name: 'LATAM', mult: 1.0 },
 };
 
+// Standard economy checked bag allowance, from each airline's own baggage page (checked 25 Dec 2026).
+// Keys: default, domestic, or a region (NAM, SAM, AF). null means the airline gives no single figure there.
+export const BAGS = {
+  QF: { default: '30kg', domestic: '23kg', NAM: '1 × 32kg', SAM: '1 × 32kg' },
+  VA: { default: '23kg' },
+  SQ: { default: '30kg', NAM: '2 × 23kg' },
+  QR: { default: '25kg', NAM: null, SAM: null, AF: null },
+  EK: { default: '30kg', NAM: '2 × 23kg', SAM: '2 × 23kg' },
+  MH: { default: '20kg' },
+  CX: { default: '23kg' },
+  TG: { default: '23kg' },
+};
+
+export function bagWeight(code, region, domestic) {
+  const b = BAGS[code];
+  if (!b) return null;
+  if (domestic && 'domestic' in b) return b.domestic;
+  if (region in b) return b[region];
+  return b.default;
+}
+
 // Nonstop routes from Perth that usually run (some are seasonal). Domestic and international.
 export const PER_NONSTOP = {
   SYD: ['QF', 'VA', 'JQ'], MEL: ['QF', 'VA', 'JQ'], BNE: ['QF', 'VA', 'JQ'], ADL: ['QF', 'VA', 'JQ'],

@@ -1,7 +1,7 @@
-import * as E from './estimate.js?v=20261225g';
-import { CARRIERS } from './flights.js?v=20261225g';
-import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225g';
-import * as T from './telemetry.js?v=20261225g';
+import * as E from './estimate.js?v=20261225i';
+import { CARRIERS } from './flights.js?v=20261225i';
+import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225i';
+import * as T from './telemetry.js?v=20261225i';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,7 +34,7 @@ const live = { flight: null, stay: null }; // live prices were removed; kept so 
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225g').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225i').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -343,7 +343,9 @@ function flightsHTML(r) {
     const isPick = o.id === r.flight.id;
     const isRec = o.id === r.recFlight.id;
     const route = o.stops === 0 ? 'Nonstop' : `${o.stops} stop${o.stops > 1 ? 's' : ''} via ${esc(o.viaName)}`;
-    const bag = o.lcc ? (r.trip.bags ? `includes ${aud(o.bagFeePerBag * r.trip.bags)} for ${r.trip.bags} checked bag${r.trip.bags > 1 ? 's' : ''}` : 'carry-on only') : 'bag usually included';
+    const bag = o.lcc
+      ? (r.trip.bags ? `includes ${aud(o.bagFeePerBag * r.trip.bags)} for ${r.trip.bags} checked bag${r.trip.bags > 1 ? 's' : ''}` : 'carry-on only')
+      : `checked bag included${o.bagKg ? `, ${o.bagKg}` : ''}`;
     return `<label class="opt anim ${isPick ? 'on' : ''}"><input type="radio" name="flight" value="${esc(o.id)}" ${isPick ? 'checked' : ''}>
       <div class="opt-main"><div class="opt-title">${esc(o.airline)} ${o.lcc ? '<span class="badge">budget airline</span>' : ''} ${isRec ? '<span class="badge rec">my pick</span>' : ''}</div>
       <div class="opt-sub">${route} · about ${o.hours} h each way · ${bag}</div></div>
@@ -363,7 +365,7 @@ function flightsHTML(r) {
     <div class="label">Airlines (tap to cross one out)</div>
     <div class="chips">${chips('excludeAirlines', airlines, f.excludeAirlines, 'x')}</div>`)}
     <div class="opts">${list}</div>${more('flights', 5, Math.min(12, r.flights.length))}
-    <p class="fine">How I guess these: distance, season (school holidays and Christmas get pricey), how early you book, cabin, and how pricey the airline usually is. The airlines are ones that usually fly this way, but schedules change. ${state.time !== 'any' ? "I can't see departure times here, so pick yours on the sites below." : ''}</p>
+    <p class="fine">Worked out from distance, season (school holidays and Christmas cost more), how far ahead you book, cabin and each airline’s usual price level. Bag weights are each airline’s standard economy allowance. Tap a site below for today’s exact fares.${state.time !== 'any' ? ' Pick your departure time on those sites too.' : ''}</p>
     <div class="links">${fl.map((l) => `<a class="btn link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join('')}</div>
   </section>`;
 }
