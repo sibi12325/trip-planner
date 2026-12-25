@@ -7,7 +7,7 @@
   <meta name="description" content="Free trip cost planner. Enter a destination and get estimated flights, accommodation and daily costs in AUD, with filters and one-tap links to Google Flights, Skyscanner, Booking.com and Airbnb.">
   <meta name="theme-color" content="#0f766e">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈</text></svg>">
-  <link rel="stylesheet" href="style.css?v=20261225b">
+  <link rel="stylesheet" href="style.css?v=20261225c">
 </head>
 <body>
   <header class="top">
@@ -60,10 +60,22 @@
     <div id="results"><div class="card empty"><p>Loading…</p></div></div>
 
     <footer class="foot">
-      <p>Free and open source. Estimates use typical prices compiled for this app, airport data from <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> and exchange rates from <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>. Nothing you type leaves your browser unless you use the optional live prices.</p>
+      <p>Free and open source. Estimates use typical prices compiled for this app, airport data from <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> and exchange rates from <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>. </p>
+      <p id="logNote">On this site, searches, results and errors are logged anonymously (a random ID, no names or IP addresses) to fix bugs and improve the estimates. Feedback includes your recent searches from this device. Logs are deleted after 90 days.</p>
     </footer>
   </main>
 
-  <script type="module" src="js/app.js?v=20261225b"></script>
+ <button id="fbOpen" class="btn fb" type="button">Feedback</button>
+  <dialog id="fbDialog">
+    <form id="fbForm" method="dialog">
+      <h2>Send feedback</h2>
+      <p class="fine">Tell me what went wrong or what you'd like. Your current search and your recent searches on this device are sent with it, so I can see what happened. Please don't include personal details.</p>
+      <textarea id="fbMsg" rows="5" maxlength="3000" placeholder="What happened?"></textarea>
+      <div class="row-actions"><button class="btn primary" type="submit">Send</button><button class="btn ghost" type="button" id="fbCancel">Cancel</button></div>
+      <p id="fbStatus" class="fine" role="status"></p>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js?v=20261225c"></script>
 </body>
 </html>

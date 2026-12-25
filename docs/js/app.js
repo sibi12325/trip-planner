@@ -2,6 +2,7 @@ import * as E from './estimate.js?v=20261225b';
 import { CARRIERS } from './flights.js?v=20261225b';
 import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225b';
 import * as Live from './live.js?v=20261225b';
+import * as T from './telemetry.js?v=20261225c';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,7 +35,7 @@ let live = { flight: null, stay: null };
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225b').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225c').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -154,7 +155,30 @@ function compute(st = state, useLive = true) {
 const liveKey = (st) => [st.from, st.to && (st.to.iata || st.to.name), st.depart, st.oneWay ? '' : st.returnDate, st.people, st.cabin].join('|');
 
 // ---------- render ----------
+function searchInput() {
+  const { touched, pick, ...rest } = state;
+  return { ...rest, pick };
+}
+
+function searchOutput(r) {
+  return {
+    total: r.tot, parts: r.parts, nights: r.nights, region: r.fo.region, km: r.fo.km,
+    flight: r.flight && { airline: r.flight.airline, stops: r.flight.stops, via: r.flight.via, perPerson: r.fc.perPerson },
+    stay: r.stay && { type: r.stay.type, area: r.stay.area, perNight: r.stay.perNight, total: r.stay.total },
+    filteredOut: r.filteredOut, staysOut: r.staysOut, live: { flight: r.liveF != null, stay: r.liveS != null },
+  };
+}
+
 function render() {
+  try {
+    renderInner();
+  } catch (e) {
+    T.logError(e, { where: 'render', input: searchInput() });
+    $('#results').innerHTML = '<div class="card warn">Something went wrong working out this trip. It has been logged. Try changing the search, or use Feedback to tell me what you did.</div>';
+  }
+}
+
+function renderInner() {
   saveHash();
   const r = compute();
   const out = $('#results');
@@ -164,6 +188,7 @@ function render() {
     return;
   }
   out.innerHTML = summaryHTML(r) + flightsHTML(r) + stayHTML(r) + dailyHTML(r) + extrasHTML(r) + liveHTML(r);
+  T.logSearch(searchInput(), searchOutput(r));
 }
 
 function assumptions(r) {
@@ -380,6 +405,7 @@ async function runLive(kind) {
       box._res = res;
     }
   } catch (e) {
+    T.log('live', { input: { kind, ...searchInput() }, error: String(e.message || e) });
     box.innerHTML = `<p class="warn">${esc(e.message)}</p>`;
   }
 }
@@ -513,6 +539,25 @@ function bind() {
   });
 }
 
+function bindFeedback() {
+  const dlg = $('#fbDialog');
+  const open = $('#fbOpen');
+  if (!T.enabled) { open.hidden = true; $('#logNote').hidden = true; return; }
+  open.addEventListener('click', () => { $('#fbMsg').value = ''; $('#fbStatus').textContent = ''; dlg.showModal(); });
+  $('#fbCancel').addEventListener('click', () => dlg.close());
+  $('#fbForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('#fbMsg').value.trim();
+    if (!msg) { $('#fbStatus').textContent = 'Write a few words first.'; return; }
+    $('#fbStatus').textContent = 'Sending…';
+    let out = null;
+    try { const r = compute(); out = r && searchOutput(r); } catch { /* still send */ }
+    const ok = await T.sendFeedback(msg, { input: searchInput(), output: out, url: location.href.slice(0, 1500) });
+    $('#fbStatus').textContent = ok ? 'Thanks, sent.' : 'Could not send. Check your connection and try again.';
+    if (ok) setTimeout(() => dlg.close(), 900);
+  });
+}
+
 function syncForm(editing) {
   const put = (id, v) => { const el = $('#' + id); if (el !== editing) el.value = v; };
   put('people', state.people);
@@ -535,11 +580,14 @@ async function main() {
   try {
     await loadData();
   } catch (e) {
+    T.logError(e, { where: 'loadData' });
     $('#results').innerHTML = '<div class="card warn">Could not load airport data. Refresh the page to try again.</div>';
     return;
   }
+  T.watchErrors();
   loadHash();
   bind();
+  bindFeedback();
   syncForm();
   render();
 }
