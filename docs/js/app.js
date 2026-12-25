@@ -1,9 +1,9 @@
-import * as E from './estimate.js?v=20261225o';
-import { CARRIERS } from './flights.js?v=20261225o';
-import { flightLinks, stayLinks } from './links.js?v=20261225o';
-import * as B from './board.js?v=20261225o';
-import { statusText, officialLinks, searchLink } from './entry.js?v=20261225o';
-import * as T from './telemetry.js?v=20261225o';
+import * as E from './estimate.js?v=20261225p';
+import { CARRIERS } from './flights.js?v=20261225p';
+import { flightLinks, stayLinks } from './links.js?v=20261225p';
+import * as B from './board.js?v=20261225p';
+import { statusText, officialLinks, searchLink } from './entry.js?v=20261225p';
+import * as T from './telemetry.js?v=20261225p';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,7 +44,7 @@ const live = { flight: null, stay: null }; // live prices were removed; kept so 
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225o').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225p').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -348,7 +348,7 @@ function summaryHTML(r) {
     }).join('')}</div>
     <div class="styles"><div class="label">Same trip, different vibe</div>${styles}</div>
     </div></div>
-    <div class="row-actions">${(() => { const { touched, ...rest } = state; const on = B.isPinned(B.pinId(rest)); return `<button class="btn primary pinbtn" id="pinTrip">${on ? 'On your board ✓' : 'Pin to my board'}</button>`; })()}<button class="btn" id="share">Copy link for the group chat</button><button class="btn ghost" id="resetPicks">Reset to my picks</button></div>
+    <div class="row-actions">${(() => { const { touched, ...rest } = state; const on = B.isPinned(B.pinId(rest)); return `<button class="btn primary pinbtn" id="pinTrip">${on ? 'On your board' : 'Pin to my board'}</button>`; })()}<button class="btn" id="share">Copy link for the group chat</button><button class="btn ghost" id="resetPicks">Reset to my picks</button></div>
     <p class="fine">These are my best guesses from typical prices, not live fares or room rates. Tap the links in each section for the real numbers.</p>
   </section>`;
 }
@@ -404,7 +404,7 @@ function flightsHTML(r) {
     <div class="chips">${chips('excludeAirlines', airlines, f.excludeAirlines, 'x')}</div>`)}
     <div class="opts">${list}</div>${more('flights', 5, Math.min(12, r.flights.length))}
     <p class="fine">Worked out from distance, season (school holidays and Christmas cost more), how far ahead you book, cabin and each airline’s usual price level. Bag weights are each airline’s standard economy allowance. Tap a site below for today’s exact fares.${state.time !== 'any' ? ' Pick your departure time on those sites too.' : ''}</p>
-    <div class="links">${fl.map((l) => `<a class="btn link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join('')}</div>
+    <div class="links">${fl.map((l) => `<a class="btn link ext" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</div>
   </section>`;
 }
 
@@ -447,7 +447,7 @@ function stayHTML(r) {
     </div>`)}
     <div class="opts">${rows}</div>${more('stay', 6, sTotal)}
     <p class="fine">Rough prices for that area and kind of place, Airbnb fees included. Hotels assume 2 people per room.${src}</p>
-    <div class="links">${links.map((l) => `<a class="btn link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join('')}</div>
+    <div class="links">${links.map((l) => `<a class="btn link ext" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</div>
   </section>`;
 }
 
@@ -518,8 +518,8 @@ function infoHTML(r) {
   }
   const links = officialLinks(cc, r.dest.iata);
   const linkHTML = links.length
-    ? `<ul class="official">${links.map((l) => `<li><span class="kind">${esc(KIND[l.kind] || 'Info')}</span><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>${l.note ? `<small>${esc(l.note)}</small>` : ''}</li>`).join('')}</ul>`
-    : `<p class="fine">I haven’t saved ${esc(countryName(cc))}’s official pages yet. <a href="${esc(searchLink(countryName(cc)))}" target="_blank" rel="noopener">Search for them ↗</a> and stick to the government site.</p>`;
+    ? `<ul class="official">${links.map((l) => `<li><span class="kind">${esc(KIND[l.kind] || 'Info')}</span><a class="ext" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>${l.note ? `<small>${esc(l.note)}</small>` : ''}</li>`).join('')}</ul>`
+    : `<p class="fine">I haven’t saved ${esc(countryName(cc))}’s official pages yet. <a class="ext" href="${esc(searchLink(countryName(cc)))}" target="_blank" rel="noopener">Search for them</a> and stick to the government site.</p>`;
   return `<section class="card anim" id="info"><div class="sec-head"><h2>Important info</h2></div>
     <div class="filters"><label class="inline">Passport <select data-set="passport">${opts}</select></label></div>
     ${visa}
@@ -651,7 +651,7 @@ function bind() {
       const r = lastR;
       if (!r) return;
       const res = await B.pin(pinData(r), b);
-      if (res === 'pinned') { b.textContent = 'Pinned!'; setTimeout(() => { b.textContent = 'On your board ✓'; }, 1400); }
+      if (res === 'pinned') { b.textContent = 'Pinned!'; setTimeout(() => { b.textContent = 'On your board'; }, 1400); }
       return;
     }
     if (b.id === 'share') {
