@@ -1,8 +1,8 @@
-import * as E from './estimate.js?v=20261225d';
-import { CARRIERS } from './flights.js?v=20261225d';
-import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225d';
-import * as Live from './live.js?v=20261225d';
-import * as T from './telemetry.js?v=20261225d';
+import * as E from './estimate.js?v=20261225e';
+import { CARRIERS } from './flights.js?v=20261225e';
+import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225e';
+import * as Live from './live.js?v=20261225e';
+import * as T from './telemetry.js?v=20261225e';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +35,7 @@ let live = { flight: null, stay: null };
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225d').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225e').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -266,6 +266,8 @@ function setRoute(r) {
 }
 
 const openFolds = new Set();
+const showAll = { flights: false, stay: false };
+const more = (key, n, total) => (total > n ? `<button class="btn ghost small more" data-more="${key}">${showAll[key] ? 'Show fewer' : `Show ${total - n} more`}</button>` : '');
 function fold(key, label, count, body) {
   return `<details class="fold" data-fold="${key}" ${openFolds.has(key) ? 'open' : ''}><summary>${label}${count ? ` <span class="on-count">(${count} on)</span>` : ''}</summary><div class="fold-body">${body}</div></details>`;
 }
@@ -335,7 +337,8 @@ function flightsHTML(r) {
   const f = state.f;
   const airlines = [...new Set(r.fo.options.map((o) => o.carrier))].map((c) => [c, CARRIERS[c].name]);
   const fl = flightLinks({ from: r.origin.iata, to: r.dest.iata, depart: state.depart, returnDate: state.oneWay ? null : state.returnDate, people: r.people, cabin: state.cabin, nonstop: f.maxStops === '0' });
-  const list = r.flights.slice(0, 12).map((o) => {
+  const fShown = showAll.flights ? 12 : 5;
+  const list = r.flights.slice(0, fShown).map((o) => {
     const c = E.flightGroupCost(o, r.trip);
     const [lo, hi] = E.rangeOf(c.perPerson, 'flights');
     const isPick = o.id === r.flight.id;
@@ -360,7 +363,7 @@ function flightsHTML(r) {
     </div>
     <div class="label">Airlines (tap to cross one out)</div>
     <div class="chips">${chips('excludeAirlines', airlines, f.excludeAirlines, 'x')}</div>`)}
-    <div class="opts">${list}</div>
+    <div class="opts">${list}</div>${more('flights', 5, Math.min(12, r.flights.length))}
     <p class="fine">Prices are estimates from distance, season (Australian school holidays and Christmas cost more), how far ahead you book, cabin and the airline's usual price level. Airlines shown are ones that typically fly this way, and schedules change. ${state.time !== 'any' ? 'Departure times aren\'t known for estimates, so pick your time on the sites below. ' : ''}</p>
     <div class="links">${fl.map((l) => `<a class="btn link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join('')}</div>
   </section>`;
@@ -377,7 +380,8 @@ function stayHTML(r) {
   if (s.sort === 'cheapest') list.sort((a, b) => a.total - b.total);
   else list.sort((a, b) => b.total - a.total);
   const pickFirst = list.filter((x) => x.id === r.stay.id);
-  list = [...pickFirst, ...list.filter((x) => x.id !== r.stay.id)].slice(0, 14);
+  const sTotal = Math.min(16, list.length);
+  list = [...pickFirst, ...list.filter((x) => x.id !== r.stay.id)].slice(0, showAll.stay ? 16 : 6);
   const rows = list.map((o) => {
     const [lo, hi] = E.rangeOf(o.total, 'stay');
     const isPick = o.id === r.stay.id;
@@ -402,7 +406,7 @@ function stayHTML(r) {
       <label>Max per night (whole group) <input type="number" min="0" step="10" data-set="s.maxNight" value="${esc(s.maxNight)}" placeholder="No limit"></label>
       <label>Sort ${sel('s.sort', s.sort, [['cheapest', 'Cheapest first'], ['priciest', 'Priciest first']])}</label>
     </div>`)}
-    <div class="opts">${rows}</div>
+    <div class="opts">${rows}</div>${more('stay', 6, sTotal)}
     <p class="fine">Typical prices for the area and type, including Airbnb-style service fees.${src} Hotels assume 2 people a room.</p>
     <div class="links">${links.map((l) => `<a class="btn link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join('')}</div>
   </section>`;
@@ -616,6 +620,7 @@ function bind() {
       try { await navigator.clipboard.writeText(location.href); b.textContent = 'Link copied'; } catch { prompt('Copy this link', location.href); }
       return;
     }
+    if (b.dataset.more) { showAll[b.dataset.more] = !showAll[b.dataset.more]; render(); return; }
     if (b.id === 'resetPicks') { state.pick = { flight: null, stay: null }; render(); return; }
     if (b.id === 'saveKey') { const k = $('#liveKey').value; if (k && !k.startsWith('•')) { Live.setKey(k); render(); $('#live details').open = true; } return; }
     if (b.id === 'forgetKey') { Live.setKey(''); live = { flight: null, stay: null }; render(); return; }

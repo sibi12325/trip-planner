@@ -151,8 +151,8 @@ input[type="radio"]:checked::before { content: ""; width: 10px; height: 10px; bo
 .summary .sub b { font-family: var(--type); font-weight: 400; }
 .stamp {
   display: inline-block; margin: 12px 0 2px; padding: 6px 12px; color: var(--rust); border: 3px double var(--rust); border-radius: 6px;
-  font: 12px/1.2 var(--type); text-transform: uppercase; letter-spacing: .1em; transform: rotate(-3deg); opacity: .9;
-  -webkit-mask-image: var(--grain); mask-image: var(--grain); -webkit-mask-size: 160px; mask-size: 160px;
+  font: 12px/1.2 var(--type); text-transform: uppercase; letter-spacing: .1em; transform: rotate(-3deg);
+  background: rgba(162, 67, 42, .04); text-shadow: 0 0 .5px rgba(162, 67, 42, .6);
 }
 .stamp b { display: block; font: 22px/1.1 var(--type); letter-spacing: 0; text-transform: none; }
 .assume { margin-top: 10px; font-size: 16px; color: var(--ink-soft); padding-left: 10px; border-left: 3px solid var(--hl); }
@@ -303,3 +303,5 @@ dialog textarea { border: 1.5px solid var(--ink-faint); background: rgba(255, 25
   div.opt .opt-price { grid-column: 2; }
   .btn.fb { bottom: 28px; }
 }
+
+.btn.more { margin-top: 8px; }
