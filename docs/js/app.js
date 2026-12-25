@@ -1,7 +1,7 @@
-import * as E from './estimate.js';
-import { CARRIERS } from './flights.js';
-import { flightLinks, stayLinks, infoLinks } from './links.js';
-import * as Live from './live.js';
+import * as E from './estimate.js?v=20261225b';
+import { CARRIERS } from './flights.js?v=20261225b';
+import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225b';
+import * as Live from './live.js?v=20261225b';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,7 +34,7 @@ let live = { flight: null, stay: null };
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225a').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225b').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -101,6 +101,7 @@ function loadHash() {
     const d = DEFAULTS();
     state = { ...d, ...s, f: { ...d.f, ...s.f }, s: { ...d.s, ...s.s }, d: { ...d.d, ...s.d }, x: { ...d.x, ...s.x }, pick: { ...d.pick, ...s.pick } };
   } catch { /* ignore a broken link */ }
+  if (!state.oneWay && state.returnDate) state.nights = E.nightsBetween(state.depart, state.returnDate);
 }
 
 // ---------- compute ----------
@@ -444,22 +445,24 @@ function bind() {
   document.addEventListener('click', (e) => { if (!e.target.closest('.ac')) { sug.hidden = true; fsug.hidden = true; } });
   form.addEventListener('submit', (e) => { e.preventDefault(); if (!sug.hidden && sug._rows) choose(sug._rows[0]); else if (to.value && !state.to) choose(suggest(to.value)[0]); });
 
-  form.addEventListener('change', (e) => {
+  const onField = (e) => {
     const t = e.target;
+    if (t.id === 'to' || t.id === 'from') return;
+    if (e.type === 'input' && t.type === 'checkbox') return;
+    if (e.type === 'input' && (t.type === 'number' || t.type === 'date') && t.value === '') return; // still typing
     if (t.id === 'people') { state.people = Math.max(1, Math.min(20, Number(t.value) || 1)); state.touched.people = 1; state.pick.stay = null; }
-    if (t.id === 'depart') {
-      const n = state.oneWay ? 0 : E.nightsBetween(state.depart, state.returnDate) || 7;
-      state.depart = t.value || defaultDepart;
-      if (!state.oneWay && (!state.returnDate || state.returnDate <= state.depart)) state.returnDate = addDays(state.depart, n);
-      state.touched.dates = 1;
+    const field = { depart: 'depart', ret: 'ret', nights: 'nights', oneway: 'oneway' }[t.id];
+    if (field) {
+      const v = t.type === 'checkbox' ? t.checked : t.value;
+      Object.assign(state, E.syncDates({ depart: state.depart, returnDate: state.returnDate, nights: state.nights, oneWay: state.oneWay }, field, v));
+      if (field !== 'oneway') state.touched.dates = 1;
     }
-    if (t.id === 'ret') { state.returnDate = t.value; if (state.returnDate < state.depart) state.returnDate = addDays(state.depart, 1); state.touched.dates = 1; }
-    if (t.id === 'oneway') { state.oneWay = t.checked; state.nights = E.nightsBetween(state.depart, state.returnDate) || 7; }
-    if (t.id === 'nights') { state.nights = Math.max(0, Number(t.value) || 0); state.touched.dates = 1; }
     if (t.id === 'style') { state.style = t.value; state.touched.style = 1; state.pick = { flight: null, stay: null }; }
-    syncForm();
+    syncForm(t);
     render();
-  });
+  };
+  form.addEventListener('change', onField);
+  form.addEventListener('input', onField);
 
   $('#results').addEventListener('change', (e) => {
     const t = e.target;
@@ -510,14 +513,14 @@ function bind() {
   });
 }
 
-function syncForm() {
-  $('#people').value = state.people;
-  $('#depart').value = state.depart;
-  $('#ret').value = state.returnDate || '';
+function syncForm(editing) {
+  const put = (id, v) => { const el = $('#' + id); if (el !== editing) el.value = v; };
+  put('people', state.people);
+  put('depart', state.depart);
+  put('ret', state.returnDate || '');
   $('#oneway').checked = state.oneWay;
   $('#retWrap').hidden = state.oneWay;
-  $('#nightsWrap').hidden = !state.oneWay;
-  $('#nights').value = state.nights;
+  put('nights', state.nights);
   $('#style').value = state.style;
   $('#depart').min = iso(today);
   $('#ret').min = state.depart;

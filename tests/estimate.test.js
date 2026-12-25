@@ -83,3 +83,25 @@ test('links carry the search', () => {
   assert.match(s[0].url, /group_adults=3/);
   assert.match(s[1].url, /min_bedrooms=2/);
 });
+
+test('changing nights moves the return date, and the other way round', () => {
+  const d = { depart: '2027-02-05', returnDate: '2027-02-12', nights: 7, oneWay: false };
+  const six = E.syncDates(d, 'nights', '6');
+  assert.equal(six.nights, 6);
+  assert.equal(six.returnDate, '2027-02-11');
+  const back = E.syncDates(six, 'ret', '2027-02-15');
+  assert.equal(back.nights, 10);
+  const moved = E.syncDates(back, 'depart', '2027-03-01');
+  assert.equal(moved.returnDate, '2027-03-11');
+  const oneWay = E.syncDates({ ...d, oneWay: true }, 'nights', '4');
+  assert.equal(oneWay.nights, 4);
+  assert.equal(oneWay.returnDate, d.returnDate);
+});
+
+test('fewer nights means a smaller stay and daily total', () => {
+  const idx = { acc: 0.45, daily: 0.35 };
+  const stay = (n) => E.stayCost('midHotel', idx, 1, 2, n).total;
+  const daily = (n) => E.dailyCost(idx, { food: 'mid' }, 2, n + 1).total;
+  assert.ok(stay(6) < stay(7));
+  assert.ok(daily(6) < daily(7));
+});

@@ -59,6 +59,34 @@ export function leadFactor(dateStr, today = new Date()) {
   return 1.05;
 }
 
+export function addDays(s, n) {
+  const d = parseDate(s);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+// Keep leave date, return date and nights in step. d: {depart, returnDate, nights, oneWay}.
+export function syncDates(d, field, value) {
+  const out = { ...d };
+  if (field === 'depart' && value) {
+    out.depart = value;
+    if (!out.oneWay) out.returnDate = addDays(value, Math.max(0, Number(out.nights) || 0));
+  }
+  if (field === 'ret' && value) {
+    out.returnDate = value < out.depart ? out.depart : value;
+    out.nights = nightsBetween(out.depart, out.returnDate);
+  }
+  if (field === 'nights') {
+    out.nights = Math.max(0, Math.min(120, Math.round(Number(value) || 0)));
+    if (!out.oneWay) out.returnDate = addDays(out.depart, out.nights);
+  }
+  if (field === 'oneway') {
+    out.oneWay = !!value;
+    if (!out.oneWay) out.returnDate = addDays(out.depart, Math.max(0, Number(out.nights) || 0));
+  }
+  return out;
+}
+
 const CABIN = { economy: 1, premium: 1.8, business: 3.6, first: 6 };
 
 // Typical return economy fare per person in AUD for a distance, before season and carrier.
