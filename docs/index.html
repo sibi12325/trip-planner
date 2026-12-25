@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trip Planner: flights, stays and a total budget from Perth</title>
+  <meta name="description" content="Free trip cost planner. Enter a destination and get estimated flights, accommodation and daily costs in AUD, with filters and one-tap links to Google Flights, Skyscanner, Booking.com and Airbnb.">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈</text></svg>">
+  <link rel="stylesheet" href="style.css?v=20261225a">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <h1>Trip Planner</h1>
+      <p>Estimated flights, stays and daily costs in AUD, with a total budget. Then open the real prices in one tap.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <form id="search" class="card search" autocomplete="off">
+      <div class="field ac">
+        <label for="from">From</label>
+        <input id="from" type="text" value="Perth (PER)" spellcheck="false">
+        <ul id="fsug" class="sug" hidden></ul>
+      </div>
+      <div class="field ac grow2">
+        <label for="to">To</label>
+        <input id="to" type="text" placeholder="City, country or airport code" spellcheck="false" autofocus>
+        <ul id="sug" class="sug" hidden></ul>
+      </div>
+      <div class="field small">
+        <label for="people">Travellers</label>
+        <input id="people" type="number" min="1" max="20" value="1">
+      </div>
+      <div class="field">
+        <label for="depart">Leave</label>
+        <input id="depart" type="date">
+      </div>
+      <div class="field" id="retWrap">
+        <label for="ret">Return</label>
+        <input id="ret" type="date">
+      </div>
+      <div class="field small" id="nightsWrap" hidden>
+        <label for="nights">Nights</label>
+        <input id="nights" type="number" min="0" max="120" value="7">
+      </div>
+      <div class="field">
+        <label for="style">Trip style</label>
+        <select id="style">
+          <option value="budget">Budget</option>
+          <option value="mid" selected>Mid-range</option>
+          <option value="comfort">Comfort</option>
+        </select>
+      </div>
+      <label class="check field-check"><input id="oneway" type="checkbox"> One way</label>
+      <button class="btn primary" type="submit">Plan it</button>
+    </form>
+
+    <div id="results"><div class="card empty"><p>Loading…</p></div></div>
+
+    <footer class="foot">
+      <p>Free and open source. Estimates use typical prices compiled for this app, airport data from <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> and exchange rates from <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>. Nothing you type leaves your browser unless you use the optional live prices.</p>
+    </footer>
+  </main>
+
+  <script type="module" src="js/app.js?v=20261225a"></script>
+</body>
+</html>
