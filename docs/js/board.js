@@ -2,7 +2,7 @@
 // reopen them, and share the board with a read-only link. No sign-in: a board code
 // (kept in this browser) opens the board on any device. Boards live on the server and get
 // wiped 7 days after their last change.
-import * as T from './telemetry.js?v=20261225n';
+import * as T from './telemetry.js?v=20261225o';
 
 const KEY = 'tripPlanner.board';
 const CACHE = 'tripPlanner.boardPins';
@@ -253,7 +253,7 @@ function mapHTML(items) {
 
 async function drawMap(items) {
   if (!world) {
-    try { world = await fetch('data/world.json?v=20261225n').then((r) => r.json()); } catch { world = { w: 1000, h: 394, top: 84, d: '' }; }
+    try { world = await fetch('data/world.json?v=20261225o').then((r) => r.json()); } catch { world = { w: 1000, h: 394, top: 84, d: '' }; }
   }
   const svg = $('#worldMap');
   if (!svg) return;

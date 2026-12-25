@@ -383,7 +383,7 @@ body.board-open .btn.fb { display: none; }
 .trips li:nth-child(2) { animation-delay: .04s; } .trips li:nth-child(3) { animation-delay: .08s; } .trips li:nth-child(n+4) { animation-delay: .12s; }
 .tick { position: relative; width: 26px; height: 26px; cursor: pointer; justify-self: center; }
 .tick input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.tick span { position: absolute; inset: 0; border: 2px solid var(--ink-soft); border-radius: 3px 5px 3px 6px; }
+.tick span { position: absolute; inset: 0; pointer-events: none; border: 2px solid var(--ink-soft); border-radius: 3px 5px 3px 6px; }
 .tick input:checked + span::after { content: "✓"; position: absolute; left: 3px; top: -10px; font: 700 30px/1 var(--hand); color: var(--rust); }
 .tick input:focus-visible + span { outline: 2px solid var(--sky); outline-offset: 2px; }
 .trip-open { text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink); font: inherit; min-width: 0; }
