@@ -2,7 +2,7 @@
 
 A free trip cost planner. Type a destination and it shows an estimated total for the whole trip in AUD (flights, accommodation, food and daily costs, extras), with filters for each part and one-tap links to see real prices on Google Flights, Skyscanner, Kayak, Booking.com, Airbnb and Google Hotels.
 
-**Site:** https://sibi12325.github.io/trip-planner/
+**Site:** https://sibitravelplanner.pages.dev/ (hosted free on Cloudflare Pages; the old GitHub Pages address forwards there)
 
 Starts from Perth by default. You can change the departure airport.
 
@@ -21,6 +21,33 @@ Starts from Perth by default. You can change the departure airport.
 The total is shown as a range (low to high) around the most likely figure, plus a suggested budget with a 10% buffer. It works with only a destination: it assumes 1 traveller, a week, leaving in 6 weeks, mid-range style, and tells you so.
 
 No free API gives live prices for every airline, and Airbnb has no public API, so the links are how you check real prices.
+
+## Logs and feedback
+
+On the Cloudflare site, every search (inputs and the totals shown), every error and every feedback note is saved in a free Cloudflare D1 database called `trip-planner-logs`. People get a random ID, no names or IP addresses are stored, and the page says so. Feedback notes include that person's last 15 events from the last 2 days. Events older than 90 days are deleted.
+
+To read them: Cloudflare dashboard → **Storage & databases** → **D1** → `trip-planner-logs` → **Console**, then run a query:
+
+```sql
+-- Latest feedback, with the searches that led to it
+SELECT id, ts, message, recent FROM feedback ORDER BY id DESC LIMIT 20;
+
+-- Latest errors
+SELECT ts, uid, error, input FROM events WHERE kind IN ('error', 'live') ORDER BY id DESC LIMIT 50;
+
+-- Latest searches
+SELECT ts, uid, input, output FROM events WHERE kind = 'search' ORDER BY id DESC LIMIT 50;
+
+-- Most searched destinations this week
+SELECT json_extract(input, '$.to.name') AS city, json_extract(input, '$.to.iata') AS airport, COUNT(*) AS n
+FROM events WHERE kind = 'search' AND ts > datetime('now', '-7 days') GROUP BY 1, 2 ORDER BY n DESC LIMIT 20;
+```
+
+Don't print logs in GitHub Actions: this repo is public, so its run logs are too.
+
+## Deploying
+
+`.github/workflows/deploy-cloudflare.yml` deploys `docs/` and `functions/` to Cloudflare Pages (project `sibitravelplanner`) on every push, after the daily data update, and when run by hand. It needs the repository secrets `CLOUDFLARE_API_TOKEN` (permissions: Cloudflare Pages Edit, D1 Edit) and `CLOUDFLARE_ACCOUNT_ID`, and creates the database and project if they're missing.
 
 ## Filters
 
@@ -42,6 +69,9 @@ The whole search, filters and picks are saved in the page address, so **Copy lin
 | `docs/js/links.js` | Pre-filled search links |
 | `docs/js/live.js` | Optional live prices via RapidAPI |
 | `docs/js/app.js` | Search box, filters, rendering |
+| `functions/api/` | Cloudflare Pages Functions: `/api/log`, `/api/feedback`, `/api/health` |
+| `docs/js/telemetry.js` | Anonymous logging and the feedback form |
+| `schema.sql`, `wrangler.toml` | Log database tables and Cloudflare config |
 | `scripts/` | Data refresh scripts run by `.github/workflows/update-data.yml` |
 
 ## Run locally
