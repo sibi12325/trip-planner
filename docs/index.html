@@ -13,11 +13,12 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈</text></svg>">
   <link rel="preload" href="fonts/patrick-hand.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/caveat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261225k">
+  <link rel="stylesheet" href="style.css?v=20261225m">
 </head>
 <body>
   <header class="top">
     <div class="wrap">
+      <button id="boardOpen" class="board-btn" type="button" aria-label="Open my board"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 15 L12 30" class="pin-needle"/><circle cx="12" cy="9" r="7.5" class="pin-head"/><circle cx="9.5" cy="6.5" r="2.2" class="pin-shine"/></svg><span>My board</span><b id="boardCount" hidden></b></button>
       <h1>Travel Planner</h1>
       <p class="tag">a little budget journal for trips</p>
       <svg class="route" id="route" viewBox="0 0 360 74" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
@@ -85,9 +86,12 @@
 
     <footer class="foot">
       <p class="sig">made by Sibi</p>
-      <p id="logNote">Heads up: I log searches and errors anonymously (just a random ID, no names) so I can fix bugs and make the guesses better. Feedback sends your recent searches along too. Logs get deleted after 90 days.</p>
+      <p id="logNote">Heads up: I log searches and errors anonymously (just a random ID, no names) so I can fix bugs and make the guesses better. Feedback sends your recent searches along too. Logs get deleted after 90 days. Pinned trips stay on the server for 7 days after your board’s last change.</p>
     </footer>
   </main>
+
+  <section id="board" class="board" hidden aria-label="My board"></section>
+  <div id="toast" class="toast" role="status" hidden></div>
 
   <button id="fbOpen" class="btn fb" type="button">Feedback</button>
   <dialog id="fbDialog">
@@ -100,6 +104,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=20261225k"></script>
+  <script type="module" src="js/app.js?v=20261225m"></script>
 </body>
 </html>

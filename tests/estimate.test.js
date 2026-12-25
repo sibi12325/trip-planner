@@ -115,3 +115,28 @@ test('full-service flights carry their standard bag weight', () => {
   const lax = E.flightOptions(trip, A.PER, A.LAX, data.countries, today).options;
   assert.equal(lax.find((o) => o.carrier === 'QF').bagKg, '1 × 32kg');
 });
+
+test('entry info: visa wording and official links', async () => {
+  const X = await import('../docs/js/entry.js');
+  assert.equal(X.statusText(['F', 90]).label, 'No visa needed for up to 90 days');
+  assert.equal(X.statusText(['T']).tone, 'warn');
+  assert.equal(X.statusText(undefined), null);
+  assert.ok(X.officialLinks('FR', 'CDG').some((l) => /europa\.eu/.test(l.url)));
+  assert.ok(X.officialLinks('ID', 'DPS').some((l) => l.kind === 'fee'));
+  assert.ok(!X.officialLinks('ID', 'CGK').some((l) => l.kind === 'fee'));
+  for (const cc of ['AU', 'NZ', 'GB', 'US', 'JP', 'TH', 'SG']) {
+    for (const l of X.officialLinks(cc, '')) assert.match(l.url, /^https:\/\/[^/]*(\.gov|gov\.|\.go\.|govt\.nz|europa\.eu|u\.ae|canada\.ca|etakenya)/, l.url);
+  }
+  const au = JSON.parse(fs.readFileSync(new URL('../docs/data/visa/AU.json', import.meta.url)));
+  assert.ok(au.dest.JP && au.dest.GB, 'visa data for Australian passports');
+});
+
+test('board pin ids are stable', async () => {
+  global.localStorage = { getItem: () => null, setItem: () => {} };
+  global.location = { hostname: 'localhost' };
+  const Bd = await import('../docs/js/board.js');
+  const a = Bd.pinId({ to: 'Tokyo', people: 2 });
+  assert.equal(a, Bd.pinId({ to: 'Tokyo', people: 2 }));
+  assert.notEqual(a, Bd.pinId({ to: 'Tokyo', people: 3 }));
+  assert.match(a, /^t[a-z0-9]{4,23}$/);
+});

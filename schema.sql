@@ -21,3 +21,14 @@ CREATE TABLE IF NOT EXISTS feedback (
   recent TEXT,                 -- JSON: that person's last events (server and browser copies)
   ua TEXT
 );
+
+-- Pin boards. No sign-in: the code opens and edits a board, the share id opens it read-only.
+-- Boards are deleted 7 days after their last change.
+CREATE TABLE IF NOT EXISTS boards (
+  code TEXT PRIMARY KEY,
+  share TEXT NOT NULL UNIQUE,
+  pins TEXT NOT NULL DEFAULT '[]',   -- JSON array of pinned trips
+  created_at INTEGER NOT NULL,       -- ms since epoch
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_boards_updated ON boards (updated_at);

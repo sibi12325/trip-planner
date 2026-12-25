@@ -80,9 +80,3 @@ export function stayLinks(t) {
   void nights;
   return links;
 }
-
-export function infoLinks() {
-  return [
-    { name: 'Smartraveller advice', url: `https://www.smartraveller.gov.au/destinations` },
-  ];
-}

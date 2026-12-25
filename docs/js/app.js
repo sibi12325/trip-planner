@@ -1,7 +1,9 @@
-import * as E from './estimate.js?v=20261225k';
-import { CARRIERS } from './flights.js?v=20261225k';
-import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225k';
-import * as T from './telemetry.js?v=20261225k';
+import * as E from './estimate.js?v=20261225m';
+import { CARRIERS } from './flights.js?v=20261225m';
+import { flightLinks, stayLinks } from './links.js?v=20261225m';
+import * as B from './board.js?v=20261225m';
+import { statusText, officialLinks, searchLink } from './entry.js?v=20261225m';
+import * as T from './telemetry.js?v=20261225m';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12,6 +14,14 @@ let AIRPORTS = {};
 let COUNTRIES = {};
 let RATES = null;
 let INDEX = [];
+let VISA_INDEX = null;
+const VISA = {};
+function visaFor(pp) {
+  if (VISA[pp] !== undefined) return VISA[pp];
+  VISA[pp] = null;
+  fetch(`data/visa/${pp}.json?v=${iso(today)}`).then((r) => r.json()).then((j) => { VISA[pp] = j; render(); }).catch(() => { VISA[pp] = false; render(); });
+  return null;
+}
 
 const today = new Date();
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -20,7 +30,7 @@ const defaultDepart = iso(new Date(Date.UTC(today.getFullYear(), today.getMonth(
 
 const DEFAULTS = () => ({
   from: 'PER', to: null, people: 1, depart: defaultDepart, returnDate: addDays(defaultDepart, 7), oneWay: false, nights: 7,
-  cabin: 'economy', style: 'mid', time: 'any',
+  cabin: 'economy', style: 'mid', time: 'any', passport: 'AU',
   f: { excludeAirlines: [], maxStops: '', noBudget: false, maxHours: '', bags: 1, sort: 'recommended' },
   s: { types: [], areas: [], maxNight: '', sort: 'cheapest' },
   d: { food: 'auto', activities: true, transport: true },
@@ -34,11 +44,15 @@ const live = { flight: null, stay: null }; // live prices were removed; kept so 
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225k').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225m').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
   });
+  try {
+    const v = await fetch('data/visa/index.json?v=' + iso(today)).then((x) => x.json());
+    VISA_INDEX = v;
+  } catch { /* the Important info section says it couldn't load */ }
   try {
     const r = await fetch('data/rates.json?v=' + iso(today)).then((x) => x.json());
     if (r && r.rates && Object.keys(r.rates).length) RATES = r;
@@ -94,15 +108,38 @@ function saveHash() {
   const s = { ...state };
   history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(s)));
 }
+function merged(s) {
+  const d = DEFAULTS();
+  return { ...d, ...s, f: { ...d.f, ...s.f }, s: { ...d.s, ...s.s }, d: { ...d.d, ...s.d }, x: { ...d.x, ...s.x }, pick: { ...d.pick, ...s.pick } };
+}
 function loadHash() {
   if (location.hash.length < 3) return;
   try {
-    const s = JSON.parse(decodeURIComponent(location.hash.slice(1)));
-    const d = DEFAULTS();
-    state = { ...d, ...s, f: { ...d.f, ...s.f }, s: { ...d.s, ...s.s }, d: { ...d.d, ...s.d }, x: { ...d.x, ...s.x }, pick: { ...d.pick, ...s.pick } };
+    state = merged(JSON.parse(decodeURIComponent(location.hash.slice(1))));
   } catch { /* ignore a broken link */ }
   if (!state.oneWay && state.returnDate) state.nights = E.nightsBetween(state.depart, state.returnDate);
 }
+// Reopen a trip from the board with everything the way it was pinned.
+function applyState(s) {
+  state = merged(JSON.parse(JSON.stringify(s || {})));
+  if (!state.oneWay && state.returnDate) state.nights = E.nightsBetween(state.depart, state.returnDate);
+  openFolds.clear();
+  lastDest = '';
+  syncForm();
+  render();
+  window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+}
+function pinData(r) {
+  const { touched, ...rest } = state;
+  const st = JSON.parse(JSON.stringify(state));
+  return {
+    id: B.pinId(rest), city: r.dest.city, country: countryName(r.dest.country), cc: r.dest.country, iata: r.dest.iata,
+    from: r.origin.city || r.origin.iata, lat: r.dest.lat, lon: r.dest.lon, people: r.people, nights: r.nights,
+    depart: state.depart, ret: state.oneWay ? '' : state.returnDate, style: state.style,
+    total: { low: r.tot.low, high: r.tot.high, mid: r.tot.mid, suggested: r.tot.suggested }, state: st,
+  };
+}
+let lastR = null;
 
 // ---------- compute ----------
 function compute(st = state, useLive = true) {
@@ -191,7 +228,8 @@ function renderInner() {
   const destKey = r.dest.iata + '|' + r.dest.city;
   const fresh = destKey !== lastDest;
   out.classList.toggle('enter', fresh);
-  out.innerHTML = summaryHTML(r) + flightsHTML(r) + stayHTML(r) + dailyHTML(r) + extrasHTML(r);
+  lastR = r;
+  out.innerHTML = summaryHTML(r) + flightsHTML(r) + stayHTML(r) + dailyHTML(r) + extrasHTML(r) + infoHTML(r);
   let i = 0;
   out.querySelectorAll('.anim').forEach((el) => el.style.setProperty('--i', i++));
   if (fresh) { lastDest = destKey; setRoute(r); }
@@ -310,7 +348,7 @@ function summaryHTML(r) {
     }).join('')}</div>
     <div class="styles"><div class="label">Same trip, different vibe</div>${styles}</div>
     </div></div>
-    <div class="row-actions"><button class="btn" id="share">Copy link for the group chat</button><button class="btn ghost" id="resetPicks">Reset to my picks</button></div>
+    <div class="row-actions">${(() => { const { touched, ...rest } = state; const on = B.isPinned(B.pinId(rest)); return `<button class="btn primary pinbtn" id="pinTrip">${on ? 'On your board ✓' : 'Pin to my board'}</button>`; })()}<button class="btn" id="share">Copy link for the group chat</button><button class="btn ghost" id="resetPicks">Reset to my picks</button></div>
     <p class="fine">These are my best guesses from typical prices, not live fares or room rates. Tap the links in each section for the real numbers.</p>
   </section>`;
 }
@@ -452,8 +490,47 @@ function extrasHTML(r) {
       ${r.fo.domestic ? '' : row('esim', 'eSIM or travel SIM')}
       ${row('perthParking', `Getting to and from ${esc(r.origin.city || r.origin.iata)} airport`)}
     </div>
-    <p class="fine">Not counting visa fees. Check the entry rules before you book anything.</p>
-    <div class="links">${infoLinks().map((l) => `<a class="btn link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join('')}</div>
+    <p class="fine">Not counting visa fees. Entry rules are just below.</p>
+  </section>`;
+}
+
+const KIND = { visa: 'Visa or permit', form: 'Arrival form', fee: 'Local fee', info: 'Heads up' };
+function infoHTML(r) {
+  const cc = r.dest.country;
+  const pp = state.passport || 'AU';
+  const opts = (VISA_INDEX ? VISA_INDEX.passports : ['AU'])
+    .map((c) => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1]))
+    .map(([c, n]) => `<option value="${esc(c)}" ${c === pp ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  let visa;
+  if (pp === cc) visa = `<p class="visa ok"><b>Your own passport’s country</b>, so no visa needed.</p>`;
+  else {
+    const data = visaFor(pp);
+    if (data === null) visa = '<p class="fine">Looking up the visa rules…</p>';
+    else if (data === false) visa = '<p class="fine">Couldn’t load the visa rules just now. The official pages below have them.</p>';
+    else {
+      const st = statusText(data.dest[cc]);
+      visa = st
+        ? `<p class="visa ${st.tone}"><b>${esc(st.label)}.</b> That’s for ${esc(countryName(cc))} with a passport from ${esc(countryName(pp))}.</p>
+           ${r.nights > 0 && data.dest[cc] && data.dest[cc][1] && r.nights + 1 > data.dest[cc][1] ? `<p class="visa bad">This trip is ${r.nights + 1} days, which is longer than that, so you’d need a different visa.</p>` : ''}
+           <p class="fine">Going by Passport Index data from ${esc(data.updated || 'recently')}. Rules change, so check the official page before you book.</p>`
+        : `<p class="fine">I don’t have visa data for ${esc(countryName(cc))} on that passport. Check the official page.</p>`;
+    }
+  }
+  const links = officialLinks(cc, r.dest.iata);
+  const linkHTML = links.length
+    ? `<ul class="official">${links.map((l) => `<li><span class="kind">${esc(KIND[l.kind] || 'Info')}</span><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>${l.note ? `<small>${esc(l.note)}</small>` : ''}</li>`).join('')}</ul>`
+    : `<p class="fine">I haven’t saved ${esc(countryName(cc))}’s official pages yet. <a href="${esc(searchLink(countryName(cc)))}" target="_blank" rel="noopener">Search for them ↗</a> and stick to the government site.</p>`;
+  return `<section class="card anim" id="info"><div class="sec-head"><h2>Important info</h2></div>
+    <div class="filters"><label class="inline">Passport <select data-set="passport">${opts}</select></label></div>
+    ${visa}
+    <h3>Official pages</h3>${linkHTML}
+    <h3>Before you go</h3>
+    <ul class="essentials">
+      <li><b>Passport:</b> check the expiry date. Lots of countries want 6 months left when you arrive and a blank page or two.</li>
+      <li><b>Health:</b> see a GP or travel clinic 6 to 8 weeks out about vaccines and any medicine you’re bringing.</li>
+      <li><b>Customs:</b> declare food, plants, medicine and big amounts of cash when you land, going and coming home.</li>
+      <li><b>Money:</b> visa and entry fees aren’t in the total above.</li>
+    </ul>
   </section>`;
 }
 
@@ -570,6 +647,13 @@ function bind() {
       return;
     }
     if (b.dataset.style) { state.style = b.dataset.style; state.touched.style = 1; state.pick = { flight: null, stay: null }; state.d.food = 'auto'; syncForm(); render(); return; }
+    if (b.id === 'pinTrip') {
+      const r = lastR;
+      if (!r) return;
+      const res = await B.pin(pinData(r), b);
+      if (res === 'pinned') { b.textContent = 'Pinned!'; setTimeout(() => { b.textContent = 'On your board ✓'; }, 1400); }
+      return;
+    }
     if (b.id === 'share') {
       try { await navigator.clipboard.writeText(location.href); b.textContent = 'Link copied'; } catch { prompt('Copy this link', location.href); }
       return;
@@ -632,6 +716,7 @@ async function main() {
   bindFeedback();
   syncForm();
   render();
+  B.init({ applyState });
 }
 
 main();

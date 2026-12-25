@@ -1,7 +1,7 @@
-// POST /api/log  {uid, kind: 'search' | 'error' | 'live', input, output, error}
+// POST /api/log  {uid, kind: 'search' | 'error' | 'live' | 'board', input, output, error}
 import { json, clip, okUid, cors } from './_common.js';
 
-const KINDS = ['search', 'error', 'live'];
+const KINDS = ['search', 'error', 'live', 'board'];
 
 export const onRequestOptions = ({ request }) => new Response(null, { status: 204, headers: cors(request) });
 
