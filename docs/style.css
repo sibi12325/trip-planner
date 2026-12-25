@@ -305,3 +305,4 @@ dialog textarea { border: 1.5px solid var(--ink-faint); background: rgba(255, 25
 }
 
 .btn.more { margin-top: 8px; }
+.check b { margin-left: 6px; font: 15px var(--type); font-weight: 700; }
