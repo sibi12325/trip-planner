@@ -1,9 +1,9 @@
-import * as E from './estimate.js?v=20261225r';
-import { CARRIERS } from './flights.js?v=20261225r';
-import { flightLinks, stayLinks } from './links.js?v=20261225r';
-import * as B from './board.js?v=20261225r';
-import { statusText, officialLinks, searchLink } from './entry.js?v=20261225r';
-import * as T from './telemetry.js?v=20261225r';
+import * as E from './estimate.js?v=20261225s';
+import { CARRIERS } from './flights.js?v=20261225s';
+import { flightLinks, stayLinks } from './links.js?v=20261225s';
+import * as B from './board.js?v=20261225s';
+import { statusText, officialLinks, searchLink } from './entry.js?v=20261225s';
+import * as T from './telemetry.js?v=20261225s';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,7 +44,7 @@ const live = { flight: null, stay: null }; // live prices were removed; kept so 
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225r').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225s').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -591,6 +591,8 @@ function bind() {
     } else if (e.key === 'Escape') box.hidden = true;
   };
   to.addEventListener('keydown', keynav(to, sug, choose));
+  // Enter with the list closed still picks the best match (there's no Plan it button any more)
+  to.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.defaultPrevented && sug.hidden && to.value.trim()) { e.preventDefault(); choose(suggest(to.value)[0]); } });
   from.addEventListener('keydown', keynav(from, fsug, chooseFrom));
   sug.addEventListener('mousedown', (e) => { const li = e.target.closest('li'); if (li) choose(sug._rows[li.dataset.i]); });
   fsug.addEventListener('mousedown', (e) => { const li = e.target.closest('li'); if (li) chooseFrom(fsug._rows[li.dataset.i]); });
