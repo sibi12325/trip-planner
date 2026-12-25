@@ -2,7 +2,7 @@
 // reopen them, and share the board with a read-only link. No sign-in: a board code
 // (kept in this browser) opens the board on any device. Boards live on the server and get
 // wiped 7 days after their last change.
-import * as T from './telemetry.js?v=20261225t';
+import * as T from './telemetry.js?v=20261225u';
 
 const KEY = 'tripPlanner.board';
 const CACHE = 'tripPlanner.boardPins';
@@ -176,7 +176,11 @@ export async function open(opts = {}) {
   document.body.classList.add('board-open');
   if (!opts.keepView && !shared) view = view || 'list';
   draw();
-  if (!reduced()) { el.classList.remove('board-in'); void el.offsetWidth; el.classList.add('board-in'); }
+  if (!reduced()) {
+    // Animate only the first paint. Leaving the class on made every redraw (a tick, a tab) replay the fade-in, which flashed the dark cover through.
+    el.classList.remove('board-in'); void el.offsetWidth; el.classList.add('board-in');
+    clearTimeout(open.t); open.t = setTimeout(() => el.classList.remove('board-in'), 600);
+  }
   el.scrollTop = 0;
   if (!shared && me && online && !opts.noRefresh) {
     try { took(await api('GET', null, `?code=${encodeURIComponent(me.code)}`)); draw(); } catch (e) {
@@ -276,7 +280,6 @@ function compareHTML(items) {
         <tr class="sub"><th>Sleeping in</th>${rows.map((x) => `<td><small>${esc(x.s.stay)}</small></td>`).join('')}</tr>
       </tbody></table></div>
     <p class="cmp-note">${esc(note)}</p>
-    <p class="fine">Circled is the cheapest in each row. Worked out again just now from each trip’s picks, so it can be a few dollars off what was pinned. Tap a city to open it.</p>
   </div></div>`;
 }
 
@@ -292,7 +295,7 @@ function mapHTML(items) {
 
 async function drawMap(items) {
   if (!world) {
-    try { world = await fetch('data/world.json?v=20261225t').then((r) => r.json()); } catch { world = { w: 1000, h: 394, top: 84, d: '' }; }
+    try { world = await fetch('data/world.json?v=20261225u').then((r) => r.json()); } catch { world = { w: 1000, h: 394, top: 84, d: '' }; }
   }
   const svg = $('#worldMap');
   if (!svg) return;

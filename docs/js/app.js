@@ -1,9 +1,9 @@
-import * as E from './estimate.js?v=20261225t';
-import { CARRIERS } from './flights.js?v=20261225t';
-import { flightLinks, stayLinks } from './links.js?v=20261225t';
-import * as B from './board.js?v=20261225t';
-import { statusText, officialLinks, searchLink } from './entry.js?v=20261225t';
-import * as T from './telemetry.js?v=20261225t';
+import * as E from './estimate.js?v=20261225u';
+import { CARRIERS } from './flights.js?v=20261225u';
+import { flightLinks, stayLinks } from './links.js?v=20261225u';
+import * as B from './board.js?v=20261225u';
+import { statusText, officialLinks, searchLink } from './entry.js?v=20261225u';
+import * as T from './telemetry.js?v=20261225u';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,7 +44,7 @@ const live = { flight: null, stay: null }; // live prices were removed; kept so 
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225t').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225u').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -326,6 +326,7 @@ function setRoute(r) {
 const openFolds = new Set();
 const showAll = { flights: false, stay: false };
 const more = (key, n, total) => (total > n ? `<button class="btn ghost small more" data-more="${key}">${showAll[key] ? 'Show fewer' : `Show ${total - n} more`}</button>` : '');
+let justTapped = null;
 function fold(key, label, count, body) {
   return `<details class="fold" data-fold="${key}" ${openFolds.has(key) ? 'open' : ''}><summary>${label}${count ? ` <span class="on-count">(${count} on)</span>` : ''}</summary><div class="fold-body">${body}</div></details>`;
 }
@@ -657,6 +658,17 @@ function bind() {
     const d = e.target;
     if (!d.dataset || !d.dataset.fold) return;
     if (d.open) openFolds.add(d.dataset.fold); else openFolds.delete(d.dataset.fold);
+    // Unfold only when the person opened it. A redraw puts an open fold back with no animation, so it doesn't flicker.
+    if (d.open && justTapped === d.dataset.fold) { d.classList.add('opening'); setTimeout(() => d.classList.remove('opening'), 400); }
+    justTapped = null;
+  }, true);
+  $('#results').addEventListener('click', (e) => {
+    const sm = e.target.closest && e.target.closest('details.fold > summary');
+    justTapped = sm ? sm.parentElement.dataset.fold : null;
+  }, true);
+  $('#results').addEventListener('keydown', (e) => {
+    const sm = e.target.closest && e.target.closest('details.fold > summary');
+    if (sm && (e.key === 'Enter' || e.key === ' ')) justTapped = sm.parentElement.dataset.fold;
   }, true);
 
   $('#results').addEventListener('click', async (e) => {
