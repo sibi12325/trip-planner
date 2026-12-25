@@ -8,12 +8,12 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Travel Planner: trip costs from Perth, in AUD</title>
-  <meta name="description" content="Free trip cost planner. Enter a destination and get estimated flights, accommodation and daily costs in AUD, with filters and one-tap links to Google Flights, Skyscanner, Booking.com and Airbnb.">
+  <meta name="description" content="A little trip budget planner. Pick a place and get a rough total for flights, somewhere to sleep and food, in AUD, with links to check real prices.">
   <meta name="theme-color" content="#5a3a22">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈</text></svg>">
   <link rel="preload" href="fonts/patrick-hand.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/caveat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261225f">
+  <link rel="stylesheet" href="style.css?v=20261225g">
 </head>
 <body>
   <header class="top">
@@ -84,23 +84,22 @@
     </div>
 
     <footer class="foot">
-      <p class="sig">made by Sibi, in Perth ✈</p>
-      <p>Free and open source. Estimates use typical prices compiled for this app, airport data from <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> and exchange rates from <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>. </p>
-      <p id="logNote">On this site, searches, results and errors are logged anonymously (a random ID, no names or IP addresses) to fix bugs and improve the estimates. Feedback includes your recent searches from this device. Logs are deleted after 90 days.</p>
+      <p class="sig">made by Sibi</p>
+      <p id="logNote">Heads up: I log searches and errors anonymously (just a random ID, no names) so I can fix bugs and make the guesses better. Feedback sends your recent searches along too. Logs get deleted after 90 days.</p>
     </footer>
   </main>
 
   <button id="fbOpen" class="btn fb" type="button">Feedback</button>
   <dialog id="fbDialog">
     <form id="fbForm" method="dialog">
-      <h2>Send feedback</h2>
-      <p class="fine">Tell me what went wrong or what you'd like. Your current search and your recent searches on this device are sent with it, so I can see what happened. Please don't include personal details.</p>
+      <h2>Tell me stuff</h2>
+      <p class="fine">Found a bug, a weird price, or got an idea? Your current and recent searches get sent along so I can see what happened. Leave out anything personal.</p>
       <textarea id="fbMsg" rows="5" maxlength="3000" placeholder="What happened?"></textarea>
-      <div class="row-actions"><button class="btn primary" type="submit">Send</button><button class="btn ghost" type="button" id="fbCancel">Cancel</button></div>
+      <div class="row-actions"><button class="btn primary" type="submit">Send</button><button class="btn ghost" type="button" id="fbCancel">Never mind</button></div>
       <p id="fbStatus" class="fine" role="status"></p>
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=20261225f"></script>
+  <script type="module" src="js/app.js?v=20261225g"></script>
 </body>
 </html>

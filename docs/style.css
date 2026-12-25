@@ -229,7 +229,7 @@ div.opt .opt-price { grid-column: 1; }
 }
 .badge.rec { color: var(--rust); border: 1.5px solid var(--rust); transform: rotate(-3deg); }
 .badge.live { color: var(--moss); border-color: var(--moss); }
-.opt.on .opt-title::after { content: "← picked"; font: 700 20px var(--hand); color: var(--rust); margin-left: 8px; white-space: nowrap; }
+.opt.on .opt-title::after { content: "← in the total"; font: 700 20px var(--hand); color: var(--rust); margin-left: 8px; white-space: nowrap; }
 
 .warn { background: rgba(162, 67, 42, .1); color: var(--rust); padding: 8px 12px; border-left: 3px solid var(--rust); }
 .tbl { width: 100%; border-collapse: collapse; margin-top: 6px; }

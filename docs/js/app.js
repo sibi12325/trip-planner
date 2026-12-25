@@ -1,8 +1,7 @@
-import * as E from './estimate.js?v=20261225f';
-import { CARRIERS } from './flights.js?v=20261225f';
-import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225f';
-import * as Live from './live.js?v=20261225f';
-import * as T from './telemetry.js?v=20261225f';
+import * as E from './estimate.js?v=20261225g';
+import { CARRIERS } from './flights.js?v=20261225g';
+import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225g';
+import * as T from './telemetry.js?v=20261225g';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,11 +30,11 @@ const DEFAULTS = () => ({
 });
 
 let state = DEFAULTS();
-let live = { flight: null, stay: null };
+const live = { flight: null, stay: null }; // live prices were removed; kept so totals code stays simple
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225f').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225g').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -174,7 +173,7 @@ function render() {
     renderInner();
   } catch (e) {
     T.logError(e, { where: 'render', input: searchInput() });
-    $('#results').innerHTML = '<div class="card warn">Something went wrong working out this trip. It has been logged. Try changing the search, or use Feedback to tell me what you did.</div>';
+    $('#results').innerHTML = '<div class="card warn">Oops, something broke while I was adding this up. It’s been logged so I can fix it. Try tweaking the search, or tap Feedback and tell me what you did.</div>';
   }
 }
 
@@ -183,7 +182,7 @@ function renderInner() {
   const r = compute();
   const out = $('#results');
   if (!r) {
-    out.innerHTML = `<div class="card empty anim">${SUITCASE}<h2>Where to next?</h2><p>Write a destination above and you'll get a rough total straight away. Then fine-tune the flights, the stay and the daily spend.</p>
+    out.innerHTML = `<div class="card empty anim">${SUITCASE}<h2>Where to next?</h2><p>Type in a place and I'll scribble down a rough total for the whole trip. Then fiddle with the flights, the beds and the food money.</p>
       <div class="chips">${['Bali', 'Tokyo', 'Singapore', 'London', 'Sydney', 'Bangkok', 'Paris', 'Auckland'].map((c) => `<button class="chip" data-quick="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`;
     out.classList.add('enter');
     setRoute(null);
@@ -192,7 +191,7 @@ function renderInner() {
   const destKey = r.dest.iata + '|' + r.dest.city;
   const fresh = destKey !== lastDest;
   out.classList.toggle('enter', fresh);
-  out.innerHTML = summaryHTML(r) + flightsHTML(r) + stayHTML(r) + dailyHTML(r) + extrasHTML(r) + liveHTML(r);
+  out.innerHTML = summaryHTML(r) + flightsHTML(r) + stayHTML(r) + dailyHTML(r) + extrasHTML(r);
   let i = 0;
   out.querySelectorAll('.anim').forEach((el) => el.style.setProperty('--i', i++));
   if (fresh) { lastDest = destKey; setRoute(r); }
@@ -277,7 +276,7 @@ function assumptions(r) {
   const a = [];
   if (!t.people) a.push(`${r.people} traveller`);
   if (!t.dates) a.push(state.oneWay ? `${r.nights} nights` : `${fmtDate(state.depart)} to ${fmtDate(state.returnDate)} (${r.nights} nights)`);
-  if (!t.style) a.push('mid-range style');
+  if (!t.style) a.push('mid-range');
   return a;
 }
 
@@ -301,18 +300,18 @@ function summaryHTML(r) {
     <div class="eyebrow">${esc(r.origin.city || r.origin.iata)} to ${esc(r.dest.city)}, ${r.people} traveller${r.people > 1 ? 's' : ''}, all in</div>
     <div class="big">${range(shown.low, shown.high)}</div>
     ${pp}
-    <div class="sub">Most likely about <b data-n="mid">${aud(shown.mid)}</b>.</div>
-    <div class="stamp">Suggested budget<b data-n="suggested">${aud(shown.suggested)}</b>with a 10% buffer</div>
-    ${as.length ? `<div class="assume">Assumed: ${esc(as.join(', '))}. Change any of these above.</div>` : ''}
+    <div class="sub">Probably around <b data-n="mid">${aud(shown.mid)}</b>.</div>
+    <div class="stamp">Budget for<b data-n="suggested">${aud(shown.suggested)}</b>10% extra, just in case</div>
+    ${as.length ? `<div class="assume">I guessed ${esc(as.join(', '))}. Change any of it up top.</div>` : ''}
     </div><div>
     <div class="bars">${parts.map(([n, v, k, isLive]) => {
       const [lo, hi] = isLive ? [v, v] : E.rangeOf(v, k);
       return `<div class="bar-row"><div class="bar-label">${esc(n)}${isLive ? ' <span class="badge live">live</span>' : ''}</div><div class="bar"><span style="width:${(v / max) * 100}%"></span></div><div class="bar-val">${v ? (isLive ? aud(v) : range(lo, hi)) : '$0'}</div></div>`;
     }).join('')}</div>
-    <div class="styles"><div class="label">Same trip, different style</div>${styles}</div>
+    <div class="styles"><div class="label">Same trip, different vibe</div>${styles}</div>
     </div></div>
-    <div class="row-actions"><button class="btn" id="share">Copy link to this trip</button><button class="btn ghost" id="resetPicks">Back to recommended picks</button></div>
-    <p class="fine">All numbers are rough estimates in AUD from typical prices, not live fares or room rates${r.liveF != null || r.liveS != null ? ', except the parts marked live' : ''}. Use the links in each section to see real prices.</p>
+    <div class="row-actions"><button class="btn" id="share">Copy link for the group chat</button><button class="btn ghost" id="resetPicks">Reset to my picks</button></div>
+    <p class="fine">These are my best guesses from typical prices, not live fares or room rates. Tap the links in each section for the real numbers.</p>
   </section>`;
 }
 
@@ -344,27 +343,27 @@ function flightsHTML(r) {
     const isPick = o.id === r.flight.id;
     const isRec = o.id === r.recFlight.id;
     const route = o.stops === 0 ? 'Nonstop' : `${o.stops} stop${o.stops > 1 ? 's' : ''} via ${esc(o.viaName)}`;
-    const bag = o.lcc ? (r.trip.bags ? `includes ${aud(o.bagFeePerBag * r.trip.bags)} for ${r.trip.bags} checked bag${r.trip.bags > 1 ? 's' : ''}` : 'carry-on only') : 'checked bag usually included';
+    const bag = o.lcc ? (r.trip.bags ? `includes ${aud(o.bagFeePerBag * r.trip.bags)} for ${r.trip.bags} checked bag${r.trip.bags > 1 ? 's' : ''}` : 'carry-on only') : 'bag usually included';
     return `<label class="opt anim ${isPick ? 'on' : ''}"><input type="radio" name="flight" value="${esc(o.id)}" ${isPick ? 'checked' : ''}>
-      <div class="opt-main"><div class="opt-title">${esc(o.airline)} ${o.lcc ? '<span class="badge">budget airline</span>' : ''} ${isRec ? '<span class="badge rec">recommended</span>' : ''}</div>
+      <div class="opt-main"><div class="opt-title">${esc(o.airline)} ${o.lcc ? '<span class="badge">budget airline</span>' : ''} ${isRec ? '<span class="badge rec">my pick</span>' : ''}</div>
       <div class="opt-sub">${route} · about ${o.hours} h each way · ${bag}</div></div>
       <div class="opt-price"><b>${range(lo, hi)}</b><span>per person${r.trip.returnDate ? ', return' : ', one way'}</span></div></label>`;
   }).join('');
   return `<section class="card anim" id="flights"><div class="sec-head"><h2>Flights</h2><div class="sec-total">${aud(r.parts.flights)} for ${r.people}</div></div>
-    ${r.filteredOut ? '<p class="warn">No estimate matches your flight filters, so all options are shown. Loosen a filter to narrow them again.</p>' : ''}
+    ${r.filteredOut ? '<p class="warn">Nothing matches those filters, so here’s everything. Loosen one up to narrow it down again.</p>' : ''}
     ${fold('flights', 'Filters', flightFilterCount(), `<div class="filters">
       <label>Stops ${sel('f.maxStops', f.maxStops, [['', 'Any'], ['0', 'Nonstop only'], ['1', 'Up to 1 stop']])}</label>
-      <label>Checked bags each ${sel('f.bags', f.bags, [['0', 'None (carry-on only)'], ['1', '1 bag'], ['2', '2 bags']])}</label>
+      <label>Checked bags (each) ${sel('f.bags', f.bags, [['0', 'None (carry-on only)'], ['1', '1 bag'], ['2', '2 bags']])}</label>
       <label>Cabin ${sel('cabin', state.cabin, [['economy', 'Economy'], ['premium', 'Premium economy'], ['business', 'Business'], ['first', 'First']])}</label>
       <label>Max travel time ${sel('f.maxHours', f.maxHours, [['', 'Any'], ['6', '6 h'], ['10', '10 h'], ['15', '15 h'], ['20', '20 h'], ['25', '25 h'], ['30', '30 h']])}</label>
       <label>Departure time ${sel('time', state.time, [['any', 'Any time'], ['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['overnight', 'Overnight / red-eye']])}</label>
       <label>Sort ${sel('f.sort', f.sort, [['recommended', 'Best value'], ['cheapest', 'Cheapest'], ['fastest', 'Fastest']])}</label>
-      <label class="check"><input type="checkbox" data-set="f.noBudget" ${f.noBudget ? 'checked' : ''}> Leave out budget airlines</label>
+      <label class="check"><input type="checkbox" data-set="f.noBudget" ${f.noBudget ? 'checked' : ''}> No budget airlines</label>
     </div>
     <div class="label">Airlines (tap to cross one out)</div>
     <div class="chips">${chips('excludeAirlines', airlines, f.excludeAirlines, 'x')}</div>`)}
     <div class="opts">${list}</div>${more('flights', 5, Math.min(12, r.flights.length))}
-    <p class="fine">Prices are estimates from distance, season (Australian school holidays and Christmas cost more), how far ahead you book, cabin and the airline's usual price level. Airlines shown are ones that typically fly this way, and schedules change. ${state.time !== 'any' ? 'Departure times aren\'t known for estimates, so pick your time on the sites below. ' : ''}</p>
+    <p class="fine">How I guess these: distance, season (school holidays and Christmas get pricey), how early you book, cabin, and how pricey the airline usually is. The airlines are ones that usually fly this way, but schedules change. ${state.time !== 'any' ? "I can't see departure times here, so pick yours on the sites below." : ''}</p>
     <div class="links">${fl.map((l) => `<a class="btn link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join('')}</div>
   </section>`;
 }
@@ -372,7 +371,7 @@ function flightsHTML(r) {
 function stayHTML(r) {
   const s = state.s;
   if (!r.nights) {
-    return `<section class="card" id="stay"><div class="sec-head"><h2>Stay</h2><div class="sec-total">$0</div></div><p>No nights in this trip. Set a return date${state.oneWay ? ' or a number of nights' : ''} to add accommodation.</p></section>`;
+    return `<section class="card" id="stay"><div class="sec-head"><h2>Stay</h2><div class="sec-total">$0</div></div><p>No nights in this trip, so nowhere to sleep yet. Set a return date${state.oneWay ? ' or some nights' : ''} to add a place to stay.</p></section>`;
   }
   const types = Object.entries(E.STAY_TYPES).map(([k, v]) => [k, v.name.replace(' (Airbnb-style apartment or house)', ' (Airbnb-style)').replace(' in a home (Airbnb-style)', ' (Airbnb-style)')]);
   const areas = r.areas.map((a) => [a[0], a[0]]);
@@ -388,7 +387,7 @@ function stayHTML(r) {
     const isRec = o.id === r.recStay.id;
     const units = o.type === 'entirePlace' ? `${E.bedroomsFor(r.people)} bedroom${E.bedroomsFor(r.people) > 1 ? 's' : ''}` : o.type === 'hostelDorm' ? `${o.units} bed${o.units > 1 ? 's' : ''}` : `${o.units} room${o.units > 1 ? 's' : ''}`;
     return `<label class="opt anim ${isPick ? 'on' : ''}"><input type="radio" name="stay" value="${esc(o.id)}" ${isPick ? 'checked' : ''}>
-      <div class="opt-main"><div class="opt-title">${esc(o.name)} ${isRec ? '<span class="badge rec">recommended</span>' : ''}</div>
+      <div class="opt-main"><div class="opt-title">${esc(o.name)} ${isRec ? '<span class="badge rec">my pick</span>' : ''}</div>
       <div class="opt-sub">${esc(o.area)}${o.areaNote ? ' · ' + esc(o.areaNote) : ''} · ${units} · about ${aud(o.perNight)} a night${o.fees ? ` + ${aud(o.fees)} cleaning` : ''}</div></div>
       <div class="opt-price"><b>${range(lo, hi)}</b><span>total for ${r.nights} nights</span></div></label>`;
   }).join('');
@@ -397,17 +396,17 @@ function stayHTML(r) {
     checkout: state.oneWay ? addDays(state.depart, r.nights) : state.returnDate, people: r.people, rooms: r.stay.units,
     type: r.stay.type, group: r.stay.group, maxNight: s.maxNight ? Number(s.maxNight) / (r.stay.units || 1) : null, bedrooms: E.bedroomsFor(r.people), nights: r.nights,
   });
-  const src = r.idx.source === 'city' ? '' : ` ${esc(r.dest.city)} isn't in the detailed list, so these use typical prices for ${esc(countryName(r.dest.country))}.`;
+  const src = r.idx.source === 'city' ? '' : ` I don’t have notes on ${esc(r.dest.city)} yet, so these use typical prices for ${esc(countryName(r.dest.country))}.`;
   return `<section class="card anim" id="stay"><div class="sec-head"><h2>Stay</h2><div class="sec-total">${aud(r.parts.stay)}</div></div>
-    ${r.staysOut ? '<p class="warn">Nothing matches your stay filters, so all options are shown.</p>' : ''}
-    ${fold('stay', 'Filters', stayFilterCount(), `<div class="label">Types (none ticked means all)</div><div class="chips">${chips('types', types, s.types)}</div>
+    ${r.staysOut ? '<p class="warn">Nothing matches those filters, so here’s everything.</p>' : ''}
+    ${fold('stay', 'Filters', stayFilterCount(), `<div class="label">Kind of place (nothing ticked means all of them)</div><div class="chips">${chips('types', types, s.types)}</div>
     <div class="label">Areas</div><div class="chips">${chips('areas', areas, s.areas)}</div>
     <div class="filters">
       <label>Max per night (whole group) <input type="number" min="0" step="10" data-set="s.maxNight" value="${esc(s.maxNight)}" placeholder="No limit"></label>
       <label>Sort ${sel('s.sort', s.sort, [['cheapest', 'Cheapest first'], ['priciest', 'Priciest first']])}</label>
     </div>`)}
     <div class="opts">${rows}</div>${more('stay', 6, sTotal)}
-    <p class="fine">Typical prices for the area and type, including Airbnb-style service fees.${src} Hotels assume 2 people a room.</p>
+    <p class="fine">Rough prices for that area and kind of place, Airbnb fees included. Hotels assume 2 people per room.${src}</p>
     <div class="links">${links.map((l) => `<a class="btn link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join('')}</div>
   </section>`;
 }
@@ -423,20 +422,20 @@ function localCurrency(r, amountAud) {
 function dailyHTML(r) {
   const d = r.daily;
   const food = state.d.food;
-  return `<section class="card anim" id="daily"><div class="sec-head"><h2>Food and daily costs</h2><div class="sec-total">${aud(r.parts.daily)}</div></div>
+  return `<section class="card anim" id="daily"><div class="sec-head"><h2>Food and day-to-day</h2><div class="sec-total">${aud(r.parts.daily)}</div></div>
     <div class="filters">
       <label>Eating ${sel('d.food', food, [['auto', 'Match trip style'], ['budget', 'Cheap eats and street food'], ['mid', 'Casual restaurants'], ['comfort', 'Nice restaurants']])}</label>
       <label class="check"><input type="checkbox" data-set="d.transport" ${state.d.transport ? 'checked' : ''}> Local transport</label>
       <label class="check"><input type="checkbox" data-set="d.activities" ${state.d.activities ? 'checked' : ''}> Activities and entry fees</label>
     </div>
-    <table class="tbl"><tr><th>Per person, per day</th><th>Estimate</th></tr>
+    <table class="tbl"><tr><th>Per person, per day</th><th>Rough cost</th></tr>
       <tr><td>Food and drinks</td><td>${aud(d.food)}</td></tr>
       ${state.d.transport ? `<tr><td>Local transport</td><td>${aud(d.transport)}</td></tr>` : ''}
       ${state.d.activities ? `<tr><td>Activities and entry fees</td><td>${aud(d.activities)}</td></tr>` : ''}
-      <tr><td>Other small costs</td><td>${aud(d.misc)}</td></tr>
+      <tr><td>Snacks, tips, random stuff</td><td>${aud(d.misc)}</td></tr>
       <tr class="tot"><td>Daily total${esc(localCurrency(r, d.perPersonDay))}</td><td>${aud(d.perPersonDay)}</td></tr>
     </table>
-    <p class="fine">${r.people} traveller${r.people > 1 ? 's' : ''} × ${r.days} days. Based on the destination's price level${r.idx.source === 'city' ? '' : ` (typical for ${esc(countryName(r.dest.country))})`}.${RATES && r.dest.cur && r.dest.cur !== 'AUD' && RATES.rates[r.dest.cur] ? ` Exchange rate from ${esc(RATES.source || 'Frankfurter')}, ${esc(RATES.date)}.` : ''}</p>
+    <p class="fine">${r.people} traveller${r.people > 1 ? 's' : ''} × ${r.days} days, going by how pricey ${esc(r.dest.city)} is${r.idx.source === 'city' ? '' : ` (well, ${esc(countryName(r.dest.country))} in general)`}.${RATES && r.dest.cur && r.dest.cur !== 'AUD' && RATES.rates[r.dest.cur] ? ` Exchange rate from ${esc(fmtDate(RATES.date))}.` : ''}</p>
   </section>`;
 }
 
@@ -451,56 +450,9 @@ function extrasHTML(r) {
       ${r.fo.domestic ? '' : row('esim', 'eSIM or travel SIM')}
       ${row('perthParking', 'Getting to and from Perth Airport')}
     </div>
-    <p class="fine">Visa fees aren't included. Check entry rules and travel advice before you book.</p>
+    <p class="fine">Not counting visa fees. Check the entry rules before you book anything.</p>
     <div class="links">${infoLinks().map((l) => `<a class="btn link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join('')}</div>
   </section>`;
-}
-
-function liveHTML(r) {
-  const has = !!Live.getKey();
-  return `<section class="card anim" id="live"><details class="live-box" ${has ? 'open' : ''}><summary><h2>Live prices (optional)</h2></summary>
-    <p>Paste your own free RapidAPI key to see some real flight and hotel prices from Booking.com inside this page. It's saved only in this browser and sent only to RapidAPI. Friends add their own.</p>
-    <ol class="fine"><li>Make a free account at rapidapi.com.</li><li>Search for the "Booking COM" API (booking-com15) and subscribe to its free Basic plan.</li><li>Copy your key (X-RapidAPI-Key) and paste it here.</li></ol>
-    <div class="filters">
-      <label class="grow">RapidAPI key <input type="password" id="liveKey" value="${has ? '••••••••' : ''}" placeholder="Paste key" autocomplete="off"></label>
-      <button class="btn" id="saveKey">${has ? 'Replace key' : 'Save key'}</button>
-      ${has ? '<button class="btn ghost" id="forgetKey">Forget key</button>' : ''}
-    </div>
-    ${has ? `<div class="row-actions"><button class="btn" id="liveFlights">Get live flight prices</button>${r.nights ? '<button class="btn" id="liveStays">Get live hotel prices</button>' : ''}</div>` : ''}
-    <div id="liveOut"></div>
-    ${live.flight || live.stay ? '<button class="btn ghost" id="clearLive">Go back to estimates only</button>' : ''}
-  </details></section>`;
-}
-
-// ---------- live calls ----------
-function timeOk(dt) {
-  if (state.time === 'any' || !dt) return true;
-  const h = new Date(dt).getHours();
-  return { morning: h >= 5 && h < 12, afternoon: h >= 12 && h < 17, evening: h >= 17 && h < 22, overnight: h >= 22 || h < 5 }[state.time];
-}
-
-async function runLive(kind) {
-  const r = compute();
-  const box = $('#liveOut');
-  box.innerHTML = '<p class="fine">Asking for live prices…</p>';
-  try {
-    if (kind === 'flights') {
-      let res = await Live.liveFlights({ from: r.origin.iata, to: r.dest.iata, depart: state.depart, returnDate: state.oneWay ? null : state.returnDate, people: r.people, cabin: state.cabin, nonstop: state.f.maxStops === '0' });
-      const ex = state.f.excludeAirlines.map((c) => CARRIERS[c] && CARRIERS[c].name);
-      res = res.filter((x) => !ex.some((n) => n && x.airlines.includes(n)) && timeOk(x.depart) && (state.f.maxStops === '' || x.stops <= Number(state.f.maxStops)));
-      if (!res.length) { box.innerHTML = '<p class="warn">No live flights matched your filters.</p>'; return; }
-      box.innerHTML = '<div class="opts">' + res.slice(0, 10).map((x, i) => `<div class="opt"><div class="opt-main"><div class="opt-title">${esc(x.airlines)}</div><div class="opt-sub">${x.stops ? x.stops + ' stop' + (x.stops > 1 ? 's' : '') : 'Nonstop'} · leaves ${esc(x.depart.replace('T', ' ').slice(0, 16))}</div></div><div class="opt-price"><b>${aud(x.perPerson)}</b><span>per person, live${x.currency !== 'AUD' ? ' ' + esc(x.currency) : ''}</span><button class="btn small" data-uselive="flight" data-i="${i}">Use in total</button></div></div>`).join('') + '</div><p class="fine">From Booking.com flights via RapidAPI. Baggage may not be included.</p>';
-      box._res = res;
-    } else {
-      const res = await Live.liveStays({ city: r.dest.city, checkin: state.depart, checkout: state.oneWay ? addDays(state.depart, r.nights) : state.returnDate, people: r.people, rooms: Math.ceil(r.people / 2) });
-      if (!res.length) { box.innerHTML = '<p class="warn">No live stays came back for these dates.</p>'; return; }
-      box.innerHTML = '<div class="opts">' + res.slice(0, 10).map((x, i) => `<div class="opt"><div class="opt-main"><div class="opt-title">${esc(x.name)}</div><div class="opt-sub">${x.stars ? x.stars + ' star · ' : ''}${x.score ? 'rated ' + esc(x.score) + ' (' + esc(x.reviews) + ' reviews)' : 'no rating yet'}</div></div><div class="opt-price"><b>${aud(x.total)}</b><span>total, live${x.currency !== 'AUD' ? ' ' + esc(x.currency) : ''}</span><button class="btn small" data-uselive="stay" data-i="${i}">Use in total</button></div></div>`).join('') + '</div><p class="fine">From Booking.com via RapidAPI, for the whole stay.</p>';
-      box._res = res;
-    }
-  } catch (e) {
-    T.log('live', { input: { kind, ...searchInput() }, error: String(e.message || e) });
-    box.innerHTML = `<p class="warn">${esc(e.message)}</p>`;
-  }
 }
 
 // ---------- events ----------
@@ -622,20 +574,6 @@ function bind() {
     }
     if (b.dataset.more) { showAll[b.dataset.more] = !showAll[b.dataset.more]; render(); return; }
     if (b.id === 'resetPicks') { state.pick = { flight: null, stay: null }; render(); return; }
-    if (b.id === 'saveKey') { const k = $('#liveKey').value; if (k && !k.startsWith('•')) { Live.setKey(k); render(); $('#live details').open = true; } return; }
-    if (b.id === 'forgetKey') { Live.setKey(''); live = { flight: null, stay: null }; render(); return; }
-    if (b.id === 'liveFlights') { runLive('flights'); return; }
-    if (b.id === 'liveStays') { runLive('stays'); return; }
-    if (b.id === 'clearLive') { live = { flight: null, stay: null }; render(); return; }
-    if (b.dataset.uselive) {
-      const res = $('#liveOut')._res;
-      const x = res && res[Number(b.dataset.i)];
-      if (!x) return;
-      if (b.dataset.uselive === 'flight') live.flight = { key: liveKey(state), perPerson: x.perPerson };
-      else live.stay = { key: liveKey(state), total: x.total };
-      render();
-      $('#summary').scrollIntoView({ behavior: 'smooth' });
-    }
   });
 }
 
@@ -653,7 +591,7 @@ function bindFeedback() {
     let out = null;
     try { const r = compute(); out = r && searchOutput(r); } catch { /* still send */ }
     const ok = await T.sendFeedback(msg, { input: searchInput(), output: out, url: location.href.slice(0, 1500) });
-    $('#fbStatus').textContent = ok ? 'Thanks, sent.' : 'Could not send. Check your connection and try again.';
+    $('#fbStatus').textContent = ok ? 'Got it, thanks!' : "Didn't send. Check your connection and try again.";
     if (ok) setTimeout(() => dlg.close(), 900);
   });
 }
@@ -681,7 +619,7 @@ async function main() {
     await loadData();
   } catch (e) {
     T.logError(e, { where: 'loadData' });
-    $('#results').innerHTML = '<div class="card warn">Could not load airport data. Refresh the page to try again.</div>';
+    $('#results').innerHTML = '<div class="card warn">Couldn’t load the airport list. Give the page a refresh.</div>';
     return;
   }
   T.watchErrors();

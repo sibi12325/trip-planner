@@ -16,7 +16,6 @@ Starts from Perth by default. You can change the departure airport.
 | Extras | Estimate: travel insurance, airport transfers, eSIM, getting to Perth Airport. Visa fees aren't included. |
 | Exchange rates | Live daily from [Frankfurter](https://frankfurter.dev) (European Central Bank rates), refreshed by GitHub Actions. |
 | Airports | [OurAirports](https://ourairports.com/data/) (public domain), refreshed monthly. |
-| Optional live prices | If you paste your own free RapidAPI key for the "Booking COM" API (booking-com15), the page asks it for real flight and hotel prices. The key stays in your browser. |
 
 The total is shown as a range (low to high) around the most likely figure, plus a suggested budget with a 10% buffer. It works with only a destination: it assumes 1 traveller, a week, leaving in 6 weeks, mid-range style, and tells you so.
 
@@ -51,7 +50,7 @@ Don't print logs in GitHub Actions: this repo is public, so its run logs are too
 
 ## Filters
 
-- **Flights:** stops (any, nonstop only, up to 1), checked bags, cabin, max travel time, departure time (used for live results and the links), leave out budget airlines, leave out any airline, sort by best value, cheapest or fastest.
+- **Flights:** stops (any, nonstop only, up to 1), checked bags, cabin, max travel time, departure time (a reminder to pick it on the booking sites), leave out budget airlines, leave out any airline, sort by best value, cheapest or fastest.
 - **Stay:** types, areas, max price per night, sort.
 - **Food and daily:** eating style, local transport and activities on or off.
 - **Extras:** each one on or off.
@@ -67,7 +66,6 @@ The whole search, filters and picks are saved in the page address, so **Copy lin
 | `docs/js/cities.js` | Destination price levels and areas |
 | `docs/js/flights.js` | Airlines, Perth nonstop routes, typical connections |
 | `docs/js/links.js` | Pre-filled search links |
-| `docs/js/live.js` | Optional live prices via RapidAPI |
 | `docs/js/app.js` | Search box, filters, rendering |
 | `functions/api/` | Cloudflare Pages Functions: `/api/log`, `/api/feedback`, `/api/health` |
 | `docs/js/telemetry.js` | Anonymous logging and the feedback form |
