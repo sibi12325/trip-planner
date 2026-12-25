@@ -4,8 +4,19 @@
 //   GET  /api/board?share=k3j9x2m8qp   -> { ok, share, pins, updated, expires, readonly: true }
 //   POST /api/board { code?, op: 'add', pin }        (no code: makes a new board)
 //   POST /api/board { code, op: 'remove', id }
-//   POST /api/board { code, op: 'check', id, done }
-import { json, cors } from './_common.js';
+import { json, cors, readJson, fail, limited, tooMany } from './_common.js';
+import { cleanState } from '../../docs/js/clean.js';
+
+// Same defaults as the page, used only to fill gaps when a pin's saved trip is cleaned.
+const STATE_DEFAULTS = {
+  from: 'PER', to: null, people: 1, depart: '2027-01-01', returnDate: '2027-01-08', oneWay: false, nights: 7,
+  cabin: 'economy', style: 'mid', time: 'any', passport: 'AU',
+  f: { excludeAirlines: [], maxStops: '', noBudget: false, maxHours: '', bags: 1, sort: 'recommended' },
+  s: { types: [], areas: [], maxNight: '', sort: 'cheapest' },
+  d: { food: 'auto', activities: true, transport: true },
+  x: { insurance: true, transfers: true, esim: true, perthParking: false },
+  pick: { flight: null, stay: null }, touched: {},
+};
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const MAX_PINS = 60;
@@ -15,16 +26,23 @@ const okCode = (c) => typeof c === 'string' && /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2
 const okShare = (s) => typeof s === 'string' && /^[a-z0-9]{10}$/.test(s);
 const okId = (s) => typeof s === 'string' && /^[a-z0-9]{4,24}$/.test(s);
 
+// Uniform random picks: bytes that would make some letters more likely than others are thrown away.
 function rand(n, alpha) {
-  const b = new Uint8Array(n);
-  crypto.getRandomValues(b);
-  return [...b].map((x) => alpha[x % alpha.length]).join('');
+  const cap = 256 - (256 % alpha.length);
+  let out = '';
+  while (out.length < n) {
+    const b = new Uint8Array(n * 2);
+    crypto.getRandomValues(b);
+    for (const x of b) if (x < cap && out.length < n) out += alpha[x % alpha.length];
+  }
+  return out;
 }
 const newCode = () => `${rand(4, ALPHA)}-${rand(4, ALPHA)}`;
 const newShare = () => rand(10, 'abcdefghijkmnpqrstuvwxyz23456789');
 
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
-const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+// Names shown on the board: letters in any language, spaces and a little punctuation, nothing that can open a tag.
+const str = (v, n) => (typeof v === 'string' && /^[\p{L}\p{M}\p{N} .,'’&()\/-]*$/u.test(v) ? v.trim().slice(0, n) : '');
 
 // Keep only the fields the board shows, so a pin can't carry anything else.
 function cleanPin(p) {
@@ -45,21 +63,23 @@ function cleanPin(p) {
     ret: /^\d{4}-\d{2}-\d{2}$/.test(p.ret) ? p.ret : '',
     style: ['budget', 'mid', 'comfort'].includes(p.style) ? p.style : 'mid',
     total: { low: num(t.low, 0, 1e7), high: num(t.high, 0, 1e7), mid: num(t.mid, 0, 1e7), suggested: num(t.suggested, 0, 1e7) },
-    state: p.state && typeof p.state === 'object' ? p.state : null,
+    state: p.state && typeof p.state === 'object' && !Array.isArray(p.state) ? cleanState(p.state, STATE_DEFAULTS) : null,
     done: !!p.done,
     at: num(p.at, 0, 1e14) || Date.now(),
   };
-  if (pin.lat === null || pin.lon === null || !pin.city || !pin.state) return null;
+  if (pin.lat === null || pin.lon === null || !pin.city || !pin.state || !pin.state.to) return null;
   if (JSON.stringify(pin).length > MAX_PIN_CHARS) return null;
   return pin;
 }
+
+const parsePins = (t) => { try { const a = JSON.parse(t || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 
 async function sweep(env) {
   if (Math.random() < 0.1) await env.DB.prepare('DELETE FROM boards WHERE updated_at < ?').bind(Date.now() - WEEK).run();
 }
 
 const view = (row, owner) => {
-  const out = { ok: true, share: row.share, pins: JSON.parse(row.pins || '[]'), updated: row.updated_at, expires: row.updated_at + WEEK };
+  const out = { ok: true, share: row.share, pins: parsePins(row.pins), updated: row.updated_at, expires: row.updated_at + WEEK };
   if (owner) out.code = row.code; else out.readonly = true;
   return out;
 };
@@ -70,19 +90,25 @@ export async function onRequestGet({ request, env }) {
   const u = new URL(request.url);
   const code = (u.searchParams.get('code') || '').toUpperCase();
   const share = u.searchParams.get('share') || '';
+  if (await limited(request, env, 'board-get', 120, 600)) return tooMany(request);
   let row = null;
   if (okCode(code)) row = await env.DB.prepare('SELECT * FROM boards WHERE code = ?').bind(code).first();
   else if (okShare(share)) row = await env.DB.prepare('SELECT * FROM boards WHERE share = ?').bind(share).first();
   else return json(request, { ok: false, error: 'bad request' }, 400);
   await sweep(env);
-  if (!row || row.updated_at < Date.now() - WEEK) return json(request, { ok: false, error: 'not found' }, 404);
+  if (!row || row.updated_at < Date.now() - WEEK) {
+    // Someone trying codes at random gets cut off quickly. 20 misses per IP per hour.
+    if (await limited(request, env, 'board-miss', 20, 3600)) return tooMany(request);
+    return json(request, { ok: false, error: 'not found' }, 404);
+  }
   return json(request, view(row, okCode(code)));
 }
 
 export async function onRequestPost({ request, env }) {
-  if (Number(request.headers.get('Content-Length') || 0) > 20000) return json(request, { ok: false, error: 'too big' }, 413);
-  let b;
-  try { b = await request.json(); } catch { return json(request, { ok: false, error: 'bad json' }, 400); }
+  const { body: b, error } = await readJson(request, 20000);
+  if (error) return fail(request, error);
+  if (await limited(request, env, 'board-post', 120, 600)) return tooMany(request);
+  if (b.code === undefined || b.code === null) { if (await limited(request, env, 'board-new', 20, 3600)) return tooMany(request); }
   const now = Date.now();
   await sweep(env);
 
@@ -91,10 +117,13 @@ export async function onRequestPost({ request, env }) {
     const code = String(b.code).toUpperCase();
     if (!okCode(code)) return json(request, { ok: false, error: 'bad code' }, 400);
     row = await env.DB.prepare('SELECT * FROM boards WHERE code = ?').bind(code).first();
-    if (!row || row.updated_at < now - WEEK) return json(request, { ok: false, error: 'not found' }, 404);
+    if (!row || row.updated_at < now - WEEK) {
+      if (await limited(request, env, 'board-miss', 20, 3600)) return tooMany(request);
+      return json(request, { ok: false, error: 'not found' }, 404);
+    }
   }
 
-  let pins = row ? JSON.parse(row.pins || '[]') : [];
+  let pins = row ? parsePins(row.pins) : [];
   if (b.op === 'add') {
     const pin = cleanPin(b.pin);
     if (!pin) return json(request, { ok: false, error: 'bad pin' }, 400);
@@ -103,8 +132,6 @@ export async function onRequestPost({ request, env }) {
     if (pins.length > MAX_PINS) return json(request, { ok: false, error: 'board full' }, 409);
   } else if (b.op === 'remove' && row && okId(b.id)) {
     pins = pins.filter((p) => p.id !== b.id);
-  } else if (b.op === 'check' && row && okId(b.id)) {
-    pins = pins.map((p) => (p.id === b.id ? { ...p, done: !!b.done } : p));
   } else {
     return json(request, { ok: false, error: 'bad request' }, 400);
   }

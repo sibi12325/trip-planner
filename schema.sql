@@ -32,3 +32,12 @@ CREATE TABLE IF NOT EXISTS boards (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_boards_updated ON boards (updated_at);
+
+-- Rate limits: a hash of (action, IP, day) per time window. No raw IPs are kept.
+CREATE TABLE IF NOT EXISTS hits (
+  k TEXT NOT NULL,
+  win INTEGER NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (k, win)
+);
+CREATE INDEX IF NOT EXISTS idx_hits_win ON hits (win);

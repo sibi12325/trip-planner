@@ -102,3 +102,11 @@ npm test
 ## Licence
 
 MIT
+
+## Security
+
+- Every database query uses bound parameters, so text people type is never run as SQL.
+- Trip data from links, boards and pins goes through `docs/js/clean.js`, which keeps only known fields of the right type. The board API runs the same check before it saves a pin.
+- Everything shown on the page is escaped, and the security policy in `docs/_headers` blocks inline and outside scripts.
+- The API only takes JSON from this site, caps body sizes while reading, and rate-limits per visitor (a hash of the IP, never the IP itself) in the `hits` table.
+- Board codes are random from 31 letters and digits; wrong-code lookups are limited to 20 an hour per visitor.

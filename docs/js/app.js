@@ -1,9 +1,10 @@
-import * as E from './estimate.js?v=20261225v';
-import { CARRIERS } from './flights.js?v=20261225v';
-import { flightLinks, stayLinks } from './links.js?v=20261225v';
-import * as B from './board.js?v=20261225v';
-import { statusText, officialLinks, searchLink } from './entry.js?v=20261225v';
-import * as T from './telemetry.js?v=20261225v';
+import * as E from './estimate.js?v=20261225w';
+import { CARRIERS } from './flights.js?v=20261225w';
+import { flightLinks, stayLinks } from './links.js?v=20261225w';
+import * as B from './board.js?v=20261225w';
+import { statusText, officialLinks, searchLink } from './entry.js?v=20261225w';
+import * as T from './telemetry.js?v=20261225w';
+import { cleanState } from './clean.js?v=20261225w';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,7 +45,7 @@ const live = { flight: null, stay: null }; // live prices were removed; kept so 
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225v').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225w').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -108,9 +109,9 @@ function saveHash() {
   const s = { ...state };
   history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(s)));
 }
+// Anything from a link, a board or a pin goes through cleanState, which keeps only known fields of the right type.
 function merged(s) {
-  const d = DEFAULTS();
-  return { ...d, ...s, f: { ...d.f, ...s.f }, s: { ...d.s, ...s.s }, d: { ...d.d, ...s.d }, x: { ...d.x, ...s.x }, pick: { ...d.pick, ...s.pick } };
+  return cleanState(s, DEFAULTS());
 }
 function loadHash() {
   if (location.hash.length < 3) return;

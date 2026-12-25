@@ -1,6 +1,6 @@
 // Cost estimates. Pure functions, no network, unit tested in tests/.
-import { CARRIERS, PER_NONSTOP, ROUTINGS, GATEWAYS, HUB_AIRPORTS, regionOf, bagWeight } from './flights.js?v=20261225v';
-import { CITIES, COUNTRY_INDEX, CONTINENT_INDEX } from './cities.js?v=20261225v';
+import { CARRIERS, PER_NONSTOP, ROUTINGS, GATEWAYS, HUB_AIRPORTS, regionOf, bagWeight } from './flights.js?v=20261225w';
+import { CITIES, COUNTRY_INDEX, CONTINENT_INDEX } from './cities.js?v=20261225w';
 
 export const RANGE = {
   flights: [0.8, 1.3],
