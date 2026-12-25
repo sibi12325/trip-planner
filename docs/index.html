@@ -7,33 +7,52 @@
     if (location.hostname.endsWith('github.io')) location.replace('https://sibitravelplanner.pages.dev/' + location.hash);
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Trip Planner: flights, stays and a total budget from Perth</title>
+  <title>Travel Planner: trip costs from Perth, in AUD</title>
   <meta name="description" content="Free trip cost planner. Enter a destination and get estimated flights, accommodation and daily costs in AUD, with filters and one-tap links to Google Flights, Skyscanner, Booking.com and Airbnb.">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#5a3a22">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈</text></svg>">
-  <link rel="stylesheet" href="style.css?v=20261225c">
+  <link rel="preload" href="fonts/patrick-hand.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/caveat.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=20261225d">
 </head>
 <body>
   <header class="top">
     <div class="wrap">
-      <h1>Trip Planner</h1>
-      <p>Estimated flights, stays and daily costs in AUD, with a total budget. Then open the real prices in one tap.</p>
+      <h1>Travel Planner</h1>
+      <p class="tag">a little budget journal for trips from Perth</p>
+      <svg class="route" id="route" viewBox="0 0 360 74" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <mask id="routeMask" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="74">
+            <path class="reveal" pathLength="100" d="M22 56 C 110 -2, 250 -4, 338 46" fill="none" stroke="#fff" stroke-width="8" style="stroke-dasharray:100;--len:100"/>
+          </mask>
+        </defs>
+        <path class="path" d="M22 56 C 110 -2, 250 -4, 338 46" mask="url(#routeMask)"/>
+        <circle class="dot" cx="22" cy="56" r="4"/>
+        <circle class="dot" id="routeEndDot" cx="338" cy="46" r="4" opacity=".35"/>
+        <text x="8" y="72" id="routeFrom">PER</text>
+        <text x="352" y="68" id="routeTo" text-anchor="end"></text>
+        <g class="plane" id="plane" opacity="0">
+          <path d="M-9 -1.5 L 4 -1.5 L 9 0 L 4 1.5 L -9 1.5 Z M -2 -1.5 L -6 -8 L -3.5 -8 L 3 -1.5 Z M -2 1.5 L -6 8 L -3.5 8 L 3 1.5 Z M -9 -1 L -11 -4.5 L -9.5 -4.5 L -7 -1 Z M -9 1 L -11 4.5 L -9.5 4.5 L -7 1 Z"/>
+          <animateMotion id="planeMotion" dur="1.4s" begin="indefinite" fill="freeze" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .35 1" path="M22 56 C 110 -2, 250 -4, 338 46"/>
+        </g>
+      </svg>
     </div>
   </header>
 
   <main class="wrap">
+    <div class="journal">
     <form id="search" class="card search" autocomplete="off">
-      <div class="field ac">
+      <div class="field ac wide">
         <label for="from">From</label>
         <input id="from" type="text" value="Perth (PER)" spellcheck="false">
         <ul id="fsug" class="sug" hidden></ul>
       </div>
-      <div class="field ac grow2">
+      <div class="field ac wide">
         <label for="to">To</label>
-        <input id="to" type="text" placeholder="City, country or airport code" spellcheck="false" autofocus>
+        <input id="to" type="text" placeholder="where to? a city or airport" spellcheck="false" autofocus>
         <ul id="sug" class="sug" hidden></ul>
       </div>
-      <div class="field small">
+      <div class="field">
         <label for="people">Travellers</label>
         <input id="people" type="number" min="1" max="20" value="1">
       </div>
@@ -45,7 +64,7 @@
         <label for="ret">Return</label>
         <input id="ret" type="date">
       </div>
-      <div class="field small" id="nightsWrap">
+      <div class="field" id="nightsWrap">
         <label for="nights">Nights</label>
         <input id="nights" type="number" min="0" max="120" value="7">
       </div>
@@ -61,15 +80,17 @@
       <button class="btn primary" type="submit">Plan it</button>
     </form>
 
-    <div id="results"><div class="card empty"><p>Loading…</p></div></div>
+    <div id="results"><div class="card empty"><p>Opening the journal…</p></div></div>
+    </div>
 
     <footer class="foot">
+      <p class="sig">made by Sibi, in Perth ✈</p>
       <p>Free and open source. Estimates use typical prices compiled for this app, airport data from <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> and exchange rates from <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>. </p>
       <p id="logNote">On this site, searches, results and errors are logged anonymously (a random ID, no names or IP addresses) to fix bugs and improve the estimates. Feedback includes your recent searches from this device. Logs are deleted after 90 days.</p>
     </footer>
   </main>
 
- <button id="fbOpen" class="btn fb" type="button">Feedback</button>
+  <button id="fbOpen" class="btn fb" type="button">Feedback</button>
   <dialog id="fbDialog">
     <form id="fbForm" method="dialog">
       <h2>Send feedback</h2>
@@ -80,6 +101,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=20261225c"></script>
+  <script type="module" src="js/app.js?v=20261225d"></script>
 </body>
 </html>
