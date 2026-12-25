@@ -1,9 +1,9 @@
-import * as E from './estimate.js?v=20261225q';
-import { CARRIERS } from './flights.js?v=20261225q';
-import { flightLinks, stayLinks } from './links.js?v=20261225q';
-import * as B from './board.js?v=20261225q';
-import { statusText, officialLinks, searchLink } from './entry.js?v=20261225q';
-import * as T from './telemetry.js?v=20261225q';
+import * as E from './estimate.js?v=20261225r';
+import { CARRIERS } from './flights.js?v=20261225r';
+import { flightLinks, stayLinks } from './links.js?v=20261225r';
+import * as B from './board.js?v=20261225r';
+import { statusText, officialLinks, searchLink } from './entry.js?v=20261225r';
+import * as T from './telemetry.js?v=20261225r';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,7 +44,7 @@ const live = { flight: null, stay: null }; // live prices were removed; kept so 
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225q').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225r').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -561,6 +561,7 @@ function bind() {
     state.pick = { flight: null, stay: null };
     state.s.areas = [];
     to.value = row.label;
+    typing.to = false;
     sug.hidden = true;
     render();
   };
@@ -569,11 +570,12 @@ function bind() {
     state.from = row.ref.iata;
     from.value = `${row.ref.city || row.ref.name} (${row.ref.iata})`;
     fsug.hidden = true;
+    typing.from = false;
     state.pick.flight = null;
     render();
   };
-  to.addEventListener('input', () => showSug(to, sug, true));
-  from.addEventListener('input', () => showSug(from, fsug, false));
+  to.addEventListener('input', () => { typing.to = true; showSug(to, sug, true); });
+  from.addEventListener('input', () => { typing.from = true; showSug(from, fsug, false); });
   const keynav = (input, box, pick) => (e) => {
     if (box.hidden || !box._rows) return;
     const items = [...box.children];
@@ -682,6 +684,7 @@ function bindFeedback() {
   });
 }
 
+const typing = { to: false, from: false }; // true while someone is typing a place
 function syncForm(editing) {
   const put = (id, v) => { const el = $('#' + id); if (el !== editing) el.value = v; };
   put('people', state.people);
@@ -696,8 +699,8 @@ function syncForm(editing) {
   $('#depart').min = iso(today);
   $('#ret').min = state.depart;
   const o = AIRPORTS[state.from];
-  if (o && document.activeElement !== $('#from')) $('#from').value = `${o.city || o.name} (${o.iata})`;
-  if (state.to && document.activeElement !== $('#to')) {
+  if (o && !typing.from) $('#from').value = `${o.city || o.name} (${o.iata})`;
+  if (state.to && !typing.to) {
     $('#to').value = state.to.kind === 'city' ? `${state.to.name}, ${countryName((E.CITIES.find((c) => c.city === state.to.name) || {}).country)}` : `${(AIRPORTS[state.to.iata] || {}).city || state.to.iata} (${state.to.iata})`;
   }
 }
