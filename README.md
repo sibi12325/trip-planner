@@ -53,7 +53,9 @@ Don't print logs in GitHub Actions: this repo is public, so its run logs are too
 - a **board code** like `ABCD-2345`, kept in the browser, which opens and edits the board on any device, and
 - a **share id**, used in links like `/?board=k3j9x2m8qp`, which opens the board read-only. People who open it can reopen any trip or pin it to their own board.
 
-Boards are deleted 7 days after their last change (pinning, unpinning or ticking a trip). The API is `functions/api/board.js`: `GET ?code=` or `?share=`, and `POST` with `op` set to `add`, `remove` or `check`. Pins are cleaned on the server so only the fields the board shows are kept, up to 60 per board.
+On the Clipboard view you can tick two or three trips and compare them side by side (flights, stay, food, extras, total, per person per day), worked out again from each trip's saved picks.
+
+Boards are deleted 7 days after their last change (pinning or unpinning a trip). The API is `functions/api/board.js`: `GET ?code=` or `?share=`, and `POST` with `op` set to `add`, `remove` or `check`. Pins are cleaned on the server so only the fields the board shows are kept, up to 60 per board.
 
 ```sql
 -- How many boards and pins are around

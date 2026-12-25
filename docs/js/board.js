@@ -2,7 +2,7 @@
 // reopen them, and share the board with a read-only link. No sign-in: a board code
 // (kept in this browser) opens the board on any device. Boards live on the server and get
 // wiped 7 days after their last change.
-import * as T from './telemetry.js?v=20261225s';
+import * as T from './telemetry.js?v=20261225t';
 
 const KEY = 'tripPlanner.board';
 const CACHE = 'tripPlanner.boardPins';
@@ -20,6 +20,8 @@ let shared = null;           // { share, pins, expires } when looking at someone
 let view = 'list';
 let mapState = { x: 0, y: 0, z: 1 };
 let picked = null;
+const chosen = new Set(); // trips ticked to compare (not saved)
+let comparing = false;
 let world = null;
 
 function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } }
@@ -97,12 +99,6 @@ async function unpin(id) {
   draw();
   T.log('board', { input: { op: 'unpin' } });
   try { if (me) await send('remove', { id }); } catch (e) { T.logError(e, { where: 'board.unpin' }); }
-}
-
-async function check(id, done) {
-  pins = pins.map((p) => (p.id === id ? { ...p, done } : p));
-  saveCache();
-  try { if (me) await send('check', { id, done }); } catch (e) { T.logError(e, { where: 'board.check' }); }
 }
 
 // ---------- animation ----------
@@ -191,6 +187,7 @@ export async function open(opts = {}) {
 }
 
 function close() {
+  comparing = false;
   $('#board').hidden = true;
   document.body.classList.remove('board-open');
   if (shared) {
@@ -231,14 +228,56 @@ function draw() {
 const emptyHTML = () => `<div class="clip empty-clip"><div class="clip-top"></div><div class="paper"><p>${shared ? 'This board is empty.' : 'Plan a trip, then tap <b>Pin to my board</b>. It’ll land here with its budget.'}</p></div></div>`;
 
 function clipHTML(items) {
+  if (comparing) return compareHTML(items.filter((p) => chosen.has(p.id)));
+  const n = chosen.size;
+  const bar = items.length > 1
+    ? `<div class="cmp-bar">${n >= 2 ? `<button class="btn small primary" data-b="compare">Compare ${n} trips</button><button class="btn tiny ghost" data-b="clearpick">Clear</button>` : `<span class="fine">Tick two or three trips to compare them side by side.</span>`}</div>`
+    : '';
   return `<div class="clip"><div class="clip-top" aria-hidden="true"></div><div class="paper">
-    <div class="paper-head"><span>${shared ? '' : 'Booked?'}</span><span>Trip</span><span>Budget</span></div>
-    <ul class="trips">${items.map((p) => `<li class="${p.done ? 'done' : ''}">
-      ${shared ? '<span></span>' : `<label class="tick"><input type="checkbox" data-check="${esc(p.id)}" ${p.done ? 'checked' : ''} aria-label="Mark ${esc(p.city)} as booked"><span></span></label>`}
+    <div class="paper-head"><span>${items.length > 1 ? 'Compare' : ''}</span><span>Trip</span><span>Budget</span></div>
+    <ul class="trips">${items.map((p) => `<li class="${chosen.has(p.id) ? 'picked-row' : ''}">
+      ${items.length > 1 ? `<label class="tick"><input type="checkbox" data-pick="${esc(p.id)}" ${chosen.has(p.id) ? 'checked' : ''} ${!chosen.has(p.id) && n >= 3 ? 'disabled' : ''} aria-label="Compare ${esc(p.city)}"><span></span></label>` : '<span></span>'}
       <button class="trip-open" data-openpin="${esc(p.id)}"><b>${esc(p.city)}</b><small>${esc(p.country)}</small><span class="m">${esc(meta(p))}</span></button>
       <div class="tb"><b>${aud(p.total && p.total.mid)}</b><small>${aud(p.total && p.total.low)} to ${aud(p.total && p.total.high)}</small>
         ${shared ? `<button class="btn tiny" data-copypin="${esc(p.id)}">${isPinned(p.id) ? 'On my board' : 'Pin to mine'}</button>` : `<button class="x" data-unpin="${esc(p.id)}" aria-label="Unpin ${esc(p.city)}">×</button>`}</div>
-    </li>`).join('')}</ul></div></div>`;
+    </li>`).join('')}</ul>${bar}</div></div>`;
+}
+
+// ---------- compare ----------
+const PARTS = [['flights', 'Flights'], ['stay', 'Stay'], ['daily', 'Food and daily'], ['extras', 'Extras']];
+function compareHTML(items) {
+  const rows = items.map((p) => ({ p, s: hooks.summarize(p.state) })).filter((x) => x.s);
+  if (rows.length < 2) { comparing = false; return clipHTML(list().slice().sort((a, b) => b.at - a.at)); }
+  const max = Math.max(...rows.flatMap((x) => PARTS.map(([k]) => x.s.parts[k])), 1);
+  const cheapest = (fn) => { const v = rows.map(fn); const m = Math.min(...v); return v.map((x) => x === m && v.filter((y) => y === m).length < v.length); };
+  const cell = (val, best, k) => `<td class="${best ? 'best' : ''}"><b>${aud(val)}</b>${k ? `<span class="cbar"><i style="width:${Math.max(3, (val / max) * 100).toFixed(0)}%"></i></span>` : ''}</td>`;
+  const body = PARTS.map(([k, label]) => {
+    const best = cheapest((x) => x.s.parts[k]);
+    return `<tr><th>${label}</th>${rows.map((x, i) => cell(x.s.parts[k], best[i], k)).join('')}</tr>`;
+  }).join('');
+  const bestTot = cheapest((x) => x.s.tot.mid);
+  const bestDay = cheapest((x) => x.s.tot.mid / x.s.people / x.s.days);
+  // what makes the biggest difference between the cheapest and the dearest
+  const sorted = rows.slice().sort((a, b) => a.s.tot.mid - b.s.tot.mid);
+  const lo = sorted[0], hi = sorted[sorted.length - 1];
+  const gap = hi.s.tot.mid - lo.s.tot.mid;
+  const biggest = PARTS.map(([k, l]) => [l.toLowerCase(), hi.s.parts[k] - lo.s.parts[k]]).sort((a, b) => b[1] - a[1])[0];
+  const note = gap < 50
+    ? `These come out about the same, so pick on vibe.`
+    : `${lo.p.city} is about ${aud(Math.round(gap / 10) * 10)} cheaper than ${hi.p.city}${biggest[1] > 0 ? `, mostly on ${biggest[0]}` : ''}.`;
+  return `<div class="clip cmp"><div class="clip-top" aria-hidden="true"></div><div class="paper">
+    <div class="cmp-head"><h3>Side by side</h3><button class="btn tiny ghost" data-b="endcompare">Back to the list</button></div>
+    <div class="cmp-scroll"><table class="cmp-table">
+      <thead><tr><th></th>${rows.map((x) => `<th scope="col"><button class="trip-open" data-openpin="${esc(x.p.id)}"><b>${esc(x.p.city)}</b><span class="m">${esc(x.s.nights)} night${x.s.nights === 1 ? '' : 's'} · ${x.s.people} ${x.s.people > 1 ? 'people' : 'person'} · ${esc(styleName[x.p.style] || '')}</span></button></th>`).join('')}</tr></thead>
+      <tbody>${body}
+        <tr class="tot"><th>All in</th>${rows.map((x, i) => `<td class="${bestTot[i] ? 'best' : ''}"><b>${aud(x.s.tot.mid)}</b><small>${aud(x.s.tot.low)} to ${aud(x.s.tot.high)}</small></td>`).join('')}</tr>
+        <tr class="sub"><th>Per person, per day</th>${rows.map((x, i) => `<td class="${bestDay[i] ? 'best' : ''}"><b>${aud(x.s.tot.mid / x.s.people / x.s.days)}</b></td>`).join('')}</tr>
+        <tr class="sub"><th>Flying with</th>${rows.map((x) => `<td><small>${esc(x.s.flight)}</small></td>`).join('')}</tr>
+        <tr class="sub"><th>Sleeping in</th>${rows.map((x) => `<td><small>${esc(x.s.stay)}</small></td>`).join('')}</tr>
+      </tbody></table></div>
+    <p class="cmp-note">${esc(note)}</p>
+    <p class="fine">Circled is the cheapest in each row. Worked out again just now from each trip’s picks, so it can be a few dollars off what was pinned. Tap a city to open it.</p>
+  </div></div>`;
 }
 
 function mapHTML(items) {
@@ -253,7 +292,7 @@ function mapHTML(items) {
 
 async function drawMap(items) {
   if (!world) {
-    try { world = await fetch('data/world.json?v=20261225s').then((r) => r.json()); } catch { world = { w: 1000, h: 394, top: 84, d: '' }; }
+    try { world = await fetch('data/world.json?v=20261225t').then((r) => r.json()); } catch { world = { w: 1000, h: 394, top: 84, d: '' }; }
   }
   const svg = $('#worldMap');
   if (!svg) return;
@@ -268,7 +307,7 @@ async function drawMap(items) {
     const k = `${Math.round(x / 6)}:${Math.round(y / 6)}`;
     const n = (seen[k] = (seen[k] || 0) + 1) - 1;
     x += n * 7 * pinScale(); y -= n * 2 * pinScale();
-    return `<g class="mpin ${p.id === picked ? 'on' : ''} ${p.done ? 'done' : ''}" data-pickpin="${esc(p.id)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" tabindex="0" role="button" aria-label="${esc(p.city)}, about ${aud(p.total && p.total.mid)}">
+    return `<g class="mpin ${p.id === picked ? 'on' : ''} " data-pickpin="${esc(p.id)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" tabindex="0" role="button" aria-label="${esc(p.city)}, about ${aud(p.total && p.total.mid)}">
       <g class="pb"><ellipse cx="2" cy="1" rx="4" ry="1.5" class="shadow"/><line x1="0" y1="0" x2="0" y2="-14" class="needle"/><circle cx="0" cy="-17" r="7" class="head"/><circle cx="-2.2" cy="-19.4" r="2" class="shine"/><text x="10" y="-15" class="lbl">${esc(p.city)}</text><text x="10" y="-2" class="lblv">${aud(p.total && p.total.mid)}</text></g></g>`;
   }).join('');
 }
@@ -384,17 +423,20 @@ function bind() {
     if (!t) return;
     const d = t.dataset;
     if (d.b === 'close') return close();
-    if (d.view) { view = d.view; picked = null; mapState = { z: 1 }; return draw(); }
+    if (d.view) { view = d.view; picked = null; comparing = false; mapState = { z: 1 }; return draw(); }
     if (d.openpin) {
       const p = list().find((x) => x.id === d.openpin);
       if (p) { T.log('board', { input: { op: 'reopen' } }); close(); hooks.applyState(p.state); }
       return;
     }
-    if (d.unpin) { if (picked === d.unpin) picked = null; return unpin(d.unpin); }
+    if (d.unpin) { if (picked === d.unpin) picked = null; chosen.delete(d.unpin); return unpin(d.unpin); }
     if (d.pickpin) { picked = d.pickpin; const keep = mapState; draw(); mapState = keep; return; }
     if (d.zoom !== undefined) return zoom(Number(d.zoom));
     if (d.copypin) return copyPin(d.copypin, false);
     if (d.b === 'pinall') return copyPin(null, true);
+    if (d.b === 'compare') { comparing = true; T.log('board', { input: { op: 'compare', n: chosen.size } }); draw(); $('#board').scrollTop = 0; return; }
+    if (d.b === 'endcompare') { comparing = false; return draw(); }
+    if (d.b === 'clearpick') { chosen.clear(); return draw(); }
     if (d.b === 'share') return share();
     if (d.b === 'copycode') { try { await navigator.clipboard.writeText(me.code); toast('Code copied.'); } catch { prompt('Your board code', me.code); } return; }
     if (d.b === 'entercode') { const f = $('#codeForm'); f.hidden = !f.hidden; if (!f.hidden) $('#codeIn').focus(); return; }
@@ -403,7 +445,12 @@ function bind() {
     const g = e.target.closest && e.target.closest('[data-pickpin]');
     if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); picked = g.dataset.pickpin; const keep = mapState; draw(); mapState = keep; }
   });
-  el.addEventListener('change', (e) => { const c = e.target.dataset && e.target.dataset.check; if (c) { e.target.closest('li').classList.toggle('done', e.target.checked); check(c, e.target.checked); } });
+  el.addEventListener('change', (e) => {
+    const id = e.target.dataset && e.target.dataset.pick;
+    if (!id) return;
+    if (e.target.checked && chosen.size < 3) chosen.add(id); else chosen.delete(id);
+    draw();
+  });
   el.addEventListener('submit', (e) => { if (e.target.id === 'codeForm') { e.preventDefault(); useCode($('#codeIn').value); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el.hidden) close(); });
   $('#boardOpen').addEventListener('click', () => (el.hidden ? open() : close()));
@@ -420,6 +467,7 @@ export async function init(h) {
     try {
       const j = await api('GET', null, `?share=${share}`);
       shared = { share, pins: j.pins || [], expires: j.expires };
+      chosen.clear();
       open({ noRefresh: true });
     } catch (e) {
       toast(e.status === 404 ? 'That board’s gone. Boards get wiped 7 days after their last change.' : 'Couldn’t open that board right now.');

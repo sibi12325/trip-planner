@@ -1,9 +1,9 @@
-import * as E from './estimate.js?v=20261225s';
-import { CARRIERS } from './flights.js?v=20261225s';
-import { flightLinks, stayLinks } from './links.js?v=20261225s';
-import * as B from './board.js?v=20261225s';
-import { statusText, officialLinks, searchLink } from './entry.js?v=20261225s';
-import * as T from './telemetry.js?v=20261225s';
+import * as E from './estimate.js?v=20261225t';
+import { CARRIERS } from './flights.js?v=20261225t';
+import { flightLinks, stayLinks } from './links.js?v=20261225t';
+import * as B from './board.js?v=20261225t';
+import { statusText, officialLinks, searchLink } from './entry.js?v=20261225t';
+import * as T from './telemetry.js?v=20261225t';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,7 +44,7 @@ const live = { flight: null, stay: null }; // live prices were removed; kept so 
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225s').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225t').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -140,6 +140,27 @@ function pinData(r) {
   };
 }
 let lastR = null;
+// Work out a pinned trip's budget again, for the board's side-by-side view.
+function summarize(s) {
+  const keep = state;
+  try {
+    state = merged(JSON.parse(JSON.stringify(s || {})));
+    if (!state.oneWay && state.returnDate) state.nights = E.nightsBetween(state.depart, state.returnDate);
+    const r = compute(state, false);
+    if (!r) return null;
+    const f = r.flight;
+    return {
+      parts: r.parts, tot: r.tot, people: r.people, nights: r.nights, days: r.days,
+      flight: f ? `${f.airline}, ${f.stops ? `${f.stops} stop${f.stops > 1 ? 's' : ''}` : 'nonstop'}` : '',
+      stay: r.nights && r.stay ? `${r.stay.name.replace(/\s*\(.*\)$/, '')} in ${r.stay.area}` : 'No nights',
+    };
+  } catch (e) {
+    T.logError(e, { where: 'summarize' });
+    return null;
+  } finally {
+    state = keep;
+  }
+}
 
 // ---------- compute ----------
 function compute(st = state, useLive = true) {
@@ -721,7 +742,7 @@ async function main() {
   bindFeedback();
   syncForm();
   render();
-  B.init({ applyState });
+  B.init({ applyState, summarize });
 }
 
 main();
