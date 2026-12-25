@@ -1,8 +1,8 @@
-import * as E from './estimate.js?v=20261225e';
-import { CARRIERS } from './flights.js?v=20261225e';
-import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225e';
-import * as Live from './live.js?v=20261225e';
-import * as T from './telemetry.js?v=20261225e';
+import * as E from './estimate.js?v=20261225f';
+import { CARRIERS } from './flights.js?v=20261225f';
+import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225f';
+import * as Live from './live.js?v=20261225f';
+import * as T from './telemetry.js?v=20261225f';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +35,7 @@ let live = { flight: null, stay: null };
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225e').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225f').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -234,7 +234,7 @@ function countUp(tot, fresh) {
   const t0 = performance.now();
   const dur = fresh ? 900 : 450;
   const step = (now) => {
-    const p = Math.min(1, (now - t0) / dur);
+    const p = Math.max(0, Math.min(1, (now - t0) / dur));
     const e = 1 - Math.pow(1 - p, 3);
     const k = {};
     for (const key of ['low', 'high', 'mid', 'suggested']) k[key] = from[key] + (tot[key] - from[key]) * e;
