@@ -1,7 +1,7 @@
-import * as E from './estimate.js?v=20261225i';
-import { CARRIERS } from './flights.js?v=20261225i';
-import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225i';
-import * as T from './telemetry.js?v=20261225i';
+import * as E from './estimate.js?v=20261225j';
+import { CARRIERS } from './flights.js?v=20261225j';
+import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225j';
+import * as T from './telemetry.js?v=20261225j';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,7 +34,7 @@ const live = { flight: null, stay: null }; // live prices were removed; kept so 
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225i').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225j').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -450,7 +450,7 @@ function extrasHTML(r) {
       ${row('insurance', 'Travel insurance')}
       ${row('transfers', 'Airport transfers at the destination')}
       ${r.fo.domestic ? '' : row('esim', 'eSIM or travel SIM')}
-      ${row('perthParking', 'Getting to and from Perth Airport')}
+      ${row('perthParking', `Getting to and from ${esc(r.origin.city || r.origin.iata)} airport`)}
     </div>
     <p class="fine">Not counting visa fees. Check the entry rules before you book anything.</p>
     <div class="links">${infoLinks().map((l) => `<a class="btn link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join('')}</div>

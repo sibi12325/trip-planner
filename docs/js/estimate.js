@@ -1,6 +1,6 @@
 // Cost estimates. Pure functions, no network, unit tested in tests/.
-import { CARRIERS, PER_NONSTOP, ROUTINGS, GATEWAYS, HUB_AIRPORTS, regionOf, bagWeight } from './flights.js?v=20261225i';
-import { CITIES, COUNTRY_INDEX, CONTINENT_INDEX } from './cities.js?v=20261225i';
+import { CARRIERS, PER_NONSTOP, ROUTINGS, GATEWAYS, HUB_AIRPORTS, regionOf, bagWeight } from './flights.js?v=20261225j';
+import { CITIES, COUNTRY_INDEX, CONTINENT_INDEX } from './cities.js?v=20261225j';
 
 export const RANGE = {
   flights: [0.8, 1.3],
@@ -342,7 +342,7 @@ export function extrasCost(idx, x, people, days, domestic) {
     items.push({ key: 'transfers', name: 'Airport transfers (both ways)', total: Math.round(2 * cars * 55 * level) });
   }
   if (x.esim && !domestic) items.push({ key: 'esim', name: 'eSIM or travel SIM', total: 25 * people });
-  if (x.perthParking) items.push({ key: 'perthParking', name: 'Getting to Perth Airport and back', total: Math.round(Math.ceil(people / 4) * 70) });
+  if (x.perthParking) items.push({ key: 'perthParking', name: 'Getting to the airport and back', total: Math.round(Math.ceil(people / 4) * 70) });
   const total = items.reduce((s, i) => s + i.total, 0);
   return { items, total };
 }
