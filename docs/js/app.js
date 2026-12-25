@@ -1,7 +1,7 @@
-import * as E from './estimate.js?v=20261225j';
-import { CARRIERS } from './flights.js?v=20261225j';
-import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225j';
-import * as T from './telemetry.js?v=20261225j';
+import * as E from './estimate.js?v=20261225k';
+import { CARRIERS } from './flights.js?v=20261225k';
+import { flightLinks, stayLinks, infoLinks } from './links.js?v=20261225k';
+import * as T from './telemetry.js?v=20261225k';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,7 +34,7 @@ const live = { flight: null, stay: null }; // live prices were removed; kept so 
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225j').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225k').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
@@ -604,7 +604,9 @@ function syncForm(editing) {
   put('depart', state.depart);
   put('ret', state.returnDate || '');
   $('#oneway').checked = state.oneWay;
-  $('#retWrap').hidden = state.oneWay;
+  $('#retWrap').hidden = false;
+  $('#retWrap').classList.toggle('off', !!state.oneWay);
+  $('#ret').disabled = !!state.oneWay;
   put('nights', state.nights);
   $('#style').value = state.style;
   $('#depart').min = iso(today);
