@@ -2,7 +2,7 @@
 // reopen them, and share the board with a read-only link. No sign-in: a board code
 // (kept in this browser) opens the board on any device. Boards live on the server and get
 // wiped 7 days after their last change.
-import * as T from './telemetry.js?v=20261225u';
+import * as T from './telemetry.js?v=20261225v';
 
 const KEY = 'tripPlanner.board';
 const CACHE = 'tripPlanner.boardPins';
@@ -266,9 +266,17 @@ function compareHTML(items) {
   const lo = sorted[0], hi = sorted[sorted.length - 1];
   const gap = hi.s.tot.mid - lo.s.tot.mid;
   const biggest = PARTS.map(([k, l]) => [l.toLowerCase(), hi.s.parts[k] - lo.s.parts[k]]).sort((a, b) => b[1] - a[1])[0];
+  // Two trips to the same city need telling apart: "Tokyo (budget)" vs "Tokyo (mid-range)".
+  const tag = (x) => {
+    const same = rows.filter((y) => y.p.city === x.p.city);
+    if (same.length < 2) return x.p.city;
+    const st = styleName[x.p.style] || '';
+    const bits = same.filter((y) => y.p.style === x.p.style).length > 1 ? [st, `${x.s.nights} night${x.s.nights === 1 ? '' : 's'}`].filter(Boolean) : [st];
+    return `${x.p.city} (${bits.join(', ')})`;
+  };
   const note = gap < 50
     ? `These come out about the same, so pick on vibe.`
-    : `${lo.p.city} is about ${aud(Math.round(gap / 10) * 10)} cheaper than ${hi.p.city}${biggest[1] > 0 ? `, mostly on ${biggest[0]}` : ''}.`;
+    : `${tag(lo)} is about ${aud(Math.round(gap / 10) * 10)} cheaper than ${tag(hi)}${biggest[1] > 0 ? `, mostly on ${biggest[0]}` : ''}.`;
   return `<div class="clip cmp"><div class="clip-top" aria-hidden="true"></div><div class="paper">
     <div class="cmp-head"><h3>Side by side</h3><button class="btn tiny ghost" data-b="endcompare">Back to the list</button></div>
     <div class="cmp-scroll"><table class="cmp-table">
@@ -295,7 +303,7 @@ function mapHTML(items) {
 
 async function drawMap(items) {
   if (!world) {
-    try { world = await fetch('data/world.json?v=20261225u').then((r) => r.json()); } catch { world = { w: 1000, h: 394, top: 84, d: '' }; }
+    try { world = await fetch('data/world.json?v=20261225v').then((r) => r.json()); } catch { world = { w: 1000, h: 394, top: 84, d: '' }; }
   }
   const svg = $('#worldMap');
   if (!svg) return;

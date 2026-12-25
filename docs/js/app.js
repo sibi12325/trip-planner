@@ -1,9 +1,9 @@
-import * as E from './estimate.js?v=20261225u';
-import { CARRIERS } from './flights.js?v=20261225u';
-import { flightLinks, stayLinks } from './links.js?v=20261225u';
-import * as B from './board.js?v=20261225u';
-import { statusText, officialLinks, searchLink } from './entry.js?v=20261225u';
-import * as T from './telemetry.js?v=20261225u';
+import * as E from './estimate.js?v=20261225v';
+import { CARRIERS } from './flights.js?v=20261225v';
+import { flightLinks, stayLinks } from './links.js?v=20261225v';
+import * as B from './board.js?v=20261225v';
+import { statusText, officialLinks, searchLink } from './entry.js?v=20261225v';
+import * as T from './telemetry.js?v=20261225v';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,7 +44,7 @@ const live = { flight: null, stay: null }; // live prices were removed; kept so 
 
 // ---------- data ----------
 async function loadData() {
-  const a = await fetch('data/airports.json?v=20261225u').then((r) => r.json());
+  const a = await fetch('data/airports.json?v=20261225v').then((r) => r.json());
   COUNTRIES = a.countries;
   a.airports.forEach(([iata, name, city, country, lat, lon, large]) => {
     AIRPORTS[iata] = { iata, name, city, country, lat, lon, large: !!large };
